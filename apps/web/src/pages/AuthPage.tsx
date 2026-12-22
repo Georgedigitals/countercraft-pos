@@ -1,0 +1,426 @@
+import { useState, type FormEvent } from 'react';
+import { Building2, Lock, ShieldCheck, Store, WifiOff } from 'lucide-react';
+import { SUPPORTED_CURRENCIES, type CurrencyCode } from '@pos/shared';
+import {
+  Button,
+  EmptyState,
+  Input,
+  NumericKeypad,
+  Select,
+  SkeletonLoader,
+  StatusBadge,
+  Toast,
+} from '../components/ui';
+import { useAuth } from '../context/AuthContext';
+import './AppShell.css';
+
+export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
+  const {
+    loading,
+    initialized,
+    connectionStatus,
+    registeredDevice,
+    setup,
+    loginWithEmail,
+    loginWithPin,
+  } = useAuth();
+
+  const [mode, setMode] = useState<'email' | 'pin'>(() => (registeredDevice ? 'pin' : 'email'));
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Setup state
+  const [organisationName, setOrganisationName] = useState('');
+  const [shopName, setShopName] = useState('');
+  const [businessType, setBusinessType] = useState('General Retail');
+  const [currency, setCurrency] = useState<CurrencyCode>('USD');
+  const [ownerName, setOwnerName] = useState('');
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [ownerPassword, setOwnerPassword] = useState('');
+
+  // Email login state
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  // Cashier PIN state
+  const [pin, setPin] = useState('');
+
+  async function handleSetup(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await setup({
+        organisationName,
+        shopName,
+        businessType,
+        brandName: shopName,
+        currency,
+        ownerName,
+        ownerEmail,
+        ownerPassword,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Setup failed');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleEmailLogin(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await loginWithEmail(email, password);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign-in failed');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handlePinSubmit() {
+    if (pin.length < 4) {
+      setError('Enter your 4 to 6 digit PIN');
+      return;
+    }
+    setError(null);
+    setSubmitting(true);
+    try {
+      await loginWithPin(pin);
+      setPin('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'PIN login failed');
+      setPin('');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <SkeletonLoader variant="text" count={3} label="Checking shop connection" />
+          <SkeletonLoader variant="row" count={2} label="Loading sign-in screen" />
+        </div>
+      </div>
+    );
+  }
+
+  if (initialized === null) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <EmptyState
+            mode="offline"
+            title="Server unreachable"
+            description="Connect to the shop server for initial setup or register this device while online before using offline cashier PIN login."
+            action={
+              <Button variant="brand" onClick={() => window.location.reload()}>
+                Retry Connection
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="auth-page auth-page--split">
+      <aside className="auth-hero" aria-label="CounterCraft Enterprise Overview">
+        <div className="auth-hero__top">
+          <div className="auth-hero__brand">
+            <div className="auth-hero__logo" aria-hidden="true">
+              <Store size={22} />
+            </div>
+            <div>
+              <div className="auth-hero__brand-name font-display">CounterCraft</div>
+              <div className="auth-hero__brand-sub">Enterprise Retail OS</div>
+            </div>
+          </div>
+          <span className="auth-hero__tier-pill">OFFLINE-FIRST · MULTI-BRANCH</span>
+        </div>
+
+        <div className="auth-hero__body">
+          <h1 className="auth-hero__headline font-display">
+            {initialized
+              ? 'Keep selling when the internet dies.'
+              : 'Launch your multi-branch retail engine.'}
+          </h1>
+          <p className="auth-hero__lead">
+            Local-first IndexedDB checkout, immutable stock ledgers, hardware thermal printing, and
+            consolidated Owner HQ analytics — engineered for zero lost sales.
+          </p>
+
+          <div className="auth-hero__features">
+            <div className="auth-feature-card">
+              <div className="auth-feature-card__icon" aria-hidden="true">
+                <WifiOff size={18} />
+              </div>
+              <div>
+                <div className="auth-feature-card__title">Zero-Downtime Offline Engine</div>
+                <div className="auth-feature-card__desc">
+                  Instant local checkout &amp; cashier PIN unlock with idempotent background sync.
+                </div>
+              </div>
+            </div>
+
+            <div className="auth-feature-card">
+              <div className="auth-feature-card__icon" aria-hidden="true">
+                <Building2 size={18} />
+              </div>
+              <div>
+                <div className="auth-feature-card__title">Multi-Branch Owner HQ</div>
+                <div className="auth-feature-card__desc">
+                  Real-time branch revenue comparisons, supplier POs, and batch expiry tracking.
+                </div>
+              </div>
+            </div>
+
+            <div className="auth-feature-card">
+              <div className="auth-feature-card__icon" aria-hidden="true">
+                <ShieldCheck size={18} />
+              </div>
+              <div>
+                <div className="auth-feature-card__title">Audit-Grade Ledger &amp; Controls</div>
+                <div className="auth-feature-card__desc">
+                  Append-only stock movements, role permissions, and double-entry accounting exports.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="auth-hero__footer">
+          <span className="auth-hero__dot" aria-hidden="true" />
+          <span>
+            {registeredDevice
+              ? `Registered Terminal: ${registeredDevice.deviceName} (${registeredDevice.deviceCode})`
+              : 'HttpOnly Session Security · PWA Offline Ready'}
+          </span>
+        </div>
+      </aside>
+
+      <main className="auth-panel">
+        <div className="auth-card">
+          <div className="auth-card__header">
+            <div>
+              <h2 className="font-display" style={{ fontSize: 'var(--text-2xl)', margin: 0 }}>
+                {initialized ? 'Welcome back' : 'Initial Shop Setup'}
+              </h2>
+              <p className="app-page-sub" style={{ marginTop: 'var(--space-1)' }}>
+                {initialized
+                  ? 'Sign in to your CounterCraft register or Owner HQ'
+                  : 'Create your organisation, first shop, and owner account'}
+              </p>
+            </div>
+            <StatusBadge connectionStatus={connectionStatus} />
+          </div>
+
+        {error && (
+          <Toast
+            tone="error"
+            title="Authentication error"
+            description={error}
+            onDismiss={() => setError(null)}
+          />
+        )}
+
+        {!initialized ? (
+          <form
+            onSubmit={handleSetup}
+            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+          >
+            <Input
+              label="Organisation Name"
+              value={organisationName}
+              onChange={(e) => setOrganisationName(e.target.value)}
+              placeholder="e.g. Harbour Retail Group"
+              required
+            />
+            <Input
+              label="First Shop Name"
+              value={shopName}
+              onChange={(e) => setShopName(e.target.value)}
+              placeholder="e.g. Main Street Store"
+              required
+            />
+            <Input
+              label="Business Type"
+              value={businessType}
+              onChange={(e) => setBusinessType(e.target.value)}
+              placeholder="e.g. Grocery, Pharmacy, Boutique, Hardware"
+              required
+            />
+            <Select
+              label="Shop Currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+              options={SUPPORTED_CURRENCIES.map((c) => ({
+                value: c.code,
+                label: `${c.code} (${c.symbol}) — ${c.name}`,
+              }))}
+            />
+            <Input
+              label="Owner Full Name"
+              value={ownerName}
+              onChange={(e) => setOwnerName(e.target.value)}
+              required
+            />
+            <Input
+              label="Owner Email"
+              type="email"
+              value={ownerEmail}
+              onChange={(e) => setOwnerEmail(e.target.value)}
+              required
+            />
+            <Input
+              label="Owner Password"
+              type="password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              helperText="Minimum 8 characters."
+              minLength={8}
+              required
+            />
+            <Button type="submit" variant="accent" size="lg" fullWidth loading={submitting}>
+              Create Shop &amp; Continue
+            </Button>
+          </form>
+        ) : (
+          <>
+            <div className="auth-tabs" role="tablist" aria-label="Sign in method">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'pin'}
+                className={`auth-tab ${mode === 'pin' ? 'auth-tab--active' : ''}`}
+                onClick={() => {
+                  setMode('pin');
+                  setError(null);
+                }}
+              >
+                Cashier PIN
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'email'}
+                className={`auth-tab ${mode === 'email' ? 'auth-tab--active' : ''}`}
+                onClick={() => {
+                  setMode('email');
+                  setError(null);
+                }}
+              >
+                Owner / Manager
+              </button>
+            </div>
+
+            {mode === 'email' ? (
+              <form
+                onSubmit={handleEmailLogin}
+                style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+              >
+                {connectionStatus === 'offline' && (
+                  <Toast
+                    tone="warning"
+                    title="Offline"
+                    description="Owner and manager email sign-in requires an internet connection. Cashiers can unlock via PIN on a registered device."
+                  />
+                )}
+                <Input
+                  label="Email Address"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <Button
+                  type="submit"
+                  variant="brand"
+                  size="lg"
+                  fullWidth
+                  loading={submitting}
+                  leftIcon={<Lock size={18} />}
+                >
+                  Sign In
+                </Button>
+              </form>
+            ) : !registeredDevice ? (
+              <EmptyState
+                mode="empty"
+                title="Device not registered"
+                description="Sign in as an Owner or Manager on this device and register it in Devices to enable Cashier PIN login."
+                action={
+                  <Button variant="brand" onClick={() => setMode('email')}>
+                    Sign In as Manager
+                  </Button>
+                }
+              />
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 'var(--space-3)',
+                }}
+              >
+                <p className="app-page-sub" style={{ textAlign: 'center' }}>
+                  Terminal <strong>{registeredDevice.deviceCode}</strong> (
+                  {registeredDevice.deviceName})
+                </p>
+                <div className="pin-dots" aria-label={`${pin.length} PIN digits entered`}>
+                  {[0, 1, 2, 3, 4, 5].map((idx) => (
+                    <span
+                      key={idx}
+                      className={`pin-dot ${idx < pin.length ? 'pin-dot--filled' : ''}`}
+                    />
+                  ))}
+                </div>
+                <NumericKeypad
+                  allowDecimal={false}
+                  disabled={submitting}
+                  onDigit={(d) => setPin((p) => (p.length < 6 ? `${p}${d}` : p))}
+                  onBackspace={() => setPin((p) => p.slice(0, -1))}
+                  onClear={() => setPin('')}
+                  onConfirm={handlePinSubmit}
+                  confirmLabel={submitting ? 'Verifying...' : 'Unlock Counter'}
+                />
+              </div>
+            )}
+          </>
+        )}
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 'var(--space-2)',
+              paddingTop: '0.75rem',
+              borderTop: '1px solid var(--color-border)',
+              fontSize: 'var(--text-xs)',
+              color: 'var(--color-ink-muted)',
+            }}
+          >
+            <ShieldCheck size={14} />
+            <span>Encrypted session · Offline-ready local ledger</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

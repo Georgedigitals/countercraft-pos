@@ -1,0 +1,120 @@
+/*
+ * Design Tokens — White-Label Retail POS & Inventory
+ *
+ * All visual properties are driven by CSS custom properties so any shop
+ * can override --color-brand-primary and --color-brand-primary-hover
+ * from Settings in Phase 2 without restyling components.
+ */
+
+:root {
+  /* Core Surfaces & Ink */
+  --color-canvas: #faf7f2;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f2ece2;
+  --color-surface-pressed: #e8dfd2;
+  --color-border: #d8cfc2;
+  --color-border-strong: #b8ac9c;
+
+  --color-ink: #1a1816;
+  --color-ink-muted: #59534b;
+  --color-ink-inverse: #ffffff;
+
+  /* White-Label Brand Primary (overrideable per shop) */
+  --color-brand-primary: #1e4d3b;
+  --color-brand-primary-hover: #163b2d;
+  --color-brand-primary-ink: #ffffff;
+  --color-brand-primary-soft: #e3efe9;
+
+  /* Hot Action Accent (Primary Sell / Pay CTA) */
+  --color-accent: #c23b17;
+  --color-accent-hover: #a43011;
+  --color-accent-ink: #ffffff;
+
+  /* Soft Highlight (Warm tactile callout / active chip) */
+  --color-highlight: #f2e5cf;
+  --color-highlight-border: #d9c098;
+  --color-highlight-ink: #1a1816;
+
+  /* Status Palette — USED EXCLUSIVELY FOR STATUS */
+  --color-status-success-bg: #e6f5ec;
+  --color-status-success-border: #9bd3b3;
+  --color-status-success-ink: #165e39;
+
+  --color-status-warning-bg: #fdf1dd;
+  --color-status-warning-border: #e7bf7d;
+  --color-status-warning-ink: #854705;
+
+  --color-status-danger-bg: #fceae8;
+  --color-status-danger-border: #e5a39e;
+  --color-status-danger-ink: #a6221c;
+
+  --color-status-neutral-bg: #efece6;
+  --color-status-neutral-border: #cbc3b6;
+  --color-status-neutral-ink: #3d3833;
+
+  /* Category Tile Palette (replaces stock photos / emoji) */
+  --cat-clay-bg: #f6dfd4;
+  --cat-clay-border: #dfb39e;
+  --cat-sage-bg: #dfece3;
+  --cat-sage-border: #b0ceb9;
+  --cat-ochre-bg: #f6e9c9;
+  --cat-ochre-border: #dcc287;
+  --cat-slate-bg: #e1e7f0;
+  --cat-slate-border: #b6c5da;
+  --cat-plum-bg: #efe0ea;
+  --cat-plum-border: #d2afc6;
+  --cat-stone-bg: #eae4da;
+  --cat-stone-border: #c9beb0;
+
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* Shapes & Touch Targets */
+  --radius-sm: 0.625rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.5rem;
+  --radius-pill: 9999px;
+
+  --touch-target: 3rem; /* 48px minimum */
+  --touch-target-lg: 3.5rem; /* 56px chunky counter action */
+
+  /* Tactile Elevation (crisp borders + subtle grounded lift, no SaaS glow) */
+  --shadow-sm: 0 1px 2px rgba(26, 24, 22, 0.06);
+  --shadow-md: 0 6px 18px rgba(26, 24, 22, 0.09);
+  --shadow-sheet: 0 -8px 28px rgba(26, 24, 22, 0.16);
+
+  /* Focus Ring */
+  --focus-ring: 0 0 0 3px var(--color-canvas), 0 0 0 6px var(--color-brand-primary);
+
+  /* Motion — subtle tactile only */
+  --ease-tactile: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-press: 90ms;
+  --dur-fast: 150ms;
+  --dur-sheet: 220ms;
+
+  /* Safe-area helpers */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}

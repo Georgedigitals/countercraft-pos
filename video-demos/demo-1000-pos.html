@@ -1,0 +1,2568 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CloudPOS Pro — Single-Shop Cloud POS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --primary-soft: #eff6ff;
+        --sidebar: #0f172a;
+        --sidebar-hover: #1e293b;
+        --sidebar-border: #1e293b;
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --ink: #0f172a;
+        --ink-2: #334155;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --success: #16a34a;
+        --success-bg: #f0fdf4;
+        --warning: #d97706;
+        --warning-bg: #fffbeb;
+        --danger: #dc2626;
+        --danger-bg: #fef2f2;
+        --radius: 12px;
+        --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+        --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ================= LOGIN SCREEN ================= */
+      .login-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        background: #ffffff;
+      }
+
+      .login-hero {
+        background: radial-gradient(circle at 20% 20%, #1d4ed8 0%, #0f172a 68%);
+        color: #fff;
+        padding: 48px 56px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .login-hero::after {
+        content: '';
+        position: absolute;
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        background: rgba(59, 130, 246, 0.16);
+        bottom: -140px;
+        right: -120px;
+        pointer-events: none;
+      }
+
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-weight: 800;
+        font-size: 16px;
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+      }
+
+      .hero-copy h1 {
+        font-size: 38px;
+        line-height: 1.15;
+        margin: 0 0 14px;
+        letter-spacing: -0.03em;
+      }
+
+      .hero-copy p {
+        color: #cbd5e1;
+        font-size: 15px;
+        line-height: 1.6;
+        max-width: 440px;
+        margin: 0 0 28px;
+      }
+
+      .hero-list {
+        display: grid;
+        gap: 12px;
+        max-width: 420px;
+      }
+
+      .hero-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        color: #e2e8f0;
+      }
+
+      .hero-check {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: rgba(34, 197, 94, 0.2);
+        color: #86efac;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .plan-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 12px;
+        color: #cbd5e1;
+        width: fit-content;
+      }
+
+      .login-panel {
+        display: grid;
+        place-items: center;
+        padding: 40px 28px;
+        background: var(--bg);
+      }
+
+      .login-card {
+        width: 100%;
+        max-width: 410px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 32px;
+        box-shadow: var(--shadow-md);
+      }
+
+      .login-card h2 {
+        margin: 0 0 6px;
+        font-size: 24px;
+        letter-spacing: -0.02em;
+      }
+
+      .login-card p {
+        margin: 0 0 22px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .field {
+        margin-bottom: 14px;
+      }
+
+      .field label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-2);
+        margin-bottom: 6px;
+      }
+
+      .demo-accounts {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+
+      .demo-accounts-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      .demo-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .demo-btn {
+        border: 1px solid var(--border);
+        background: #f8fafc;
+        border-radius: 10px;
+        padding: 9px 10px;
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+
+      .demo-btn:hover {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
+
+      .demo-btn strong {
+        display: block;
+        font-size: 12px;
+        color: var(--ink);
+      }
+
+      .demo-btn span {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      /* ================= APP SHELL ================= */
+      .app-shell {
+        display: none;
+        min-height: 100vh;
+        grid-template-columns: 248px 1fr;
+      }
+
+      .sidebar {
+        background: var(--sidebar);
+        color: #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 18px 14px;
+        border-right: 1px solid var(--sidebar-border);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+      }
+
+      .side-shop {
+        margin: 16px 0 14px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .side-shop-label {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #94a3b8;
+      }
+
+      .side-shop-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #fff;
+        margin-top: 2px;
+      }
+
+      .side-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 9px;
+        border: none;
+        background: transparent;
+        color: #cbd5e1;
+        font-size: 13.5px;
+        font-weight: 500;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.14s;
+      }
+
+      .nav-item svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+        opacity: 0.85;
+      }
+
+      .nav-item:hover {
+        background: var(--sidebar-hover);
+        color: #fff;
+      }
+
+      .nav-item--active {
+        background: var(--primary);
+        color: #fff;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+      }
+
+      .nav-item--active svg {
+        opacity: 1;
+      }
+
+      .side-branch-btn {
+        margin-top: 12px;
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 9px;
+        border: 1px dashed #334155;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all 0.14s;
+      }
+
+      .side-branch-btn:hover {
+        border-color: #60a5fa;
+        color: #fff;
+        background: rgba(59, 130, 246, 0.1);
+      }
+
+      .side-footer {
+        border-top: 1px solid var(--sidebar-border);
+        padding-top: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .user-chip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #2563eb, #0ea5e9);
+        color: #fff;
+        font-weight: 700;
+        font-size: 13px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .signout-btn {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #e2e8f0;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .signout-btn:hover {
+        background: #334155;
+      }
+
+      /* ================= MAIN CONTENT ================= */
+      .main-col {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .topbar {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 13px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+
+      .topbar-title {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .clock-pill {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: var(--success-bg);
+        color: var(--success);
+        border: 1px solid #bbf7d0;
+      }
+
+      .status-pill--offline {
+        background: var(--danger-bg);
+        color: var(--danger);
+        border-color: #fecaca;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+
+      .content {
+        padding: 22px 24px 36px;
+        max-width: 1380px;
+        width: 100%;
+      }
+
+      /* ================= COMMON CONTROLS ================= */
+      .banner {
+        display: none;
+        padding: 12px 16px;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+
+      .banner--err {
+        background: var(--danger-bg);
+        border: 1px solid #fca5a5;
+        color: #991b1b;
+      }
+
+      .banner--ok {
+        background: var(--success-bg);
+        border: 1px solid #86efac;
+        color: #166534;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        font-size: 13.5px;
+        font-family: inherit;
+        outline: none;
+        background: #fff;
+        color: var(--ink);
+        transition: border-color 0.14s, box-shadow 0.14s;
+      }
+
+      .input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      }
+
+      .btn-primary {
+        width: 100%;
+        padding: 11px 16px;
+        border: none;
+        border-radius: 9px;
+        background: var(--primary);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background 0.14s;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--primary-hover);
+      }
+
+      .btn-primary:disabled {
+        background: #cbd5e1;
+        cursor: not-allowed;
+      }
+
+      .btn-secondary {
+        padding: 8px 13px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink-2);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+      }
+
+      .btn-secondary:hover {
+        background: #f1f5f9;
+      }
+
+      .btn-danger-soft {
+        padding: 5px 10px;
+        border: 1px solid #fecaca;
+        background: var(--danger-bg);
+        color: var(--danger);
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      /* ================= DASHBOARD ================= */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .kpi {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .kpi-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .kpi-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .kpi-val {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin-top: 8px;
+      }
+
+      .kpi-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 16px;
+      }
+
+      .bar-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .bar-row-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 5px;
+      }
+
+      .bar-track {
+        height: 9px;
+        background: #f1f5f9;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #2563eb, #3b82f6);
+      }
+
+      /* ================= POS COUNTER ================= */
+      .pos-layout {
+        display: grid;
+        grid-template-columns: 1.65fr 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+
+      .chips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 12px 0 14px;
+      }
+
+      .chip {
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-2);
+        cursor: pointer;
+      }
+
+      .chip--active {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+
+      .prod-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+        gap: 11px;
+      }
+
+      .prod-card {
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        padding: 13px;
+        background: #fff;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.14s;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 116px;
+      }
+
+      .prod-card:hover {
+        border-color: var(--primary);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.1);
+        transform: translateY(-1px);
+      }
+
+      .prod-cat {
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--primary);
+      }
+
+      .prod-name {
+        font-weight: 600;
+        font-size: 13.5px;
+        margin: 4px 0 2px;
+        color: var(--ink);
+      }
+
+      .prod-sku {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .prod-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+      }
+
+      .prod-price {
+        font-weight: 800;
+        font-size: 14.5px;
+        color: var(--ink);
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .badge-ok {
+        background: var(--success-bg);
+        color: var(--success);
+      }
+
+      .badge-low {
+        background: var(--warning-bg);
+        color: var(--warning);
+      }
+
+      .badge-out {
+        background: var(--danger-bg);
+        color: var(--danger);
+      }
+
+      .cart-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .cart-items {
+        min-height: 190px;
+        max-height: 290px;
+        overflow-y: auto;
+        margin: 10px 0;
+      }
+
+      .cart-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 0;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 13px;
+      }
+
+      .qty-ctrl {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .qty-btn {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: #f8fafc;
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .summary {
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+        font-size: 13.5px;
+      }
+
+      .sum-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 7px;
+        color: var(--ink-2);
+      }
+
+      .sum-total {
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--ink);
+        padding-top: 8px;
+        border-top: 1px dashed var(--border);
+        margin-top: 6px;
+      }
+
+      .pay-methods {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 12px 0;
+      }
+
+      .pay-opt {
+        padding: 9px 6px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: #fff;
+        font-weight: 600;
+        font-size: 12.5px;
+        cursor: pointer;
+        color: var(--ink-2);
+      }
+
+      .pay-opt--active {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+
+      /* ================= TABLES ================= */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th {
+        text-align: left;
+        padding: 10px 10px;
+        background: #f8fafc;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      td {
+        padding: 11px 10px;
+        border-bottom: 1px solid #f1f5f9;
+      }
+
+      /* ================= MODALS ================= */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(2px);
+        display: none;
+        place-items: center;
+        padding: 16px;
+        z-index: 100;
+      }
+
+      .modal {
+        background: #fff;
+        border-radius: 14px;
+        padding: 22px;
+        width: 100%;
+        max-width: 410px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+      }
+
+      .receipt-box {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 8px;
+        padding: 14px;
+        margin: 12px auto;
+        white-space: pre-wrap;
+        line-height: 1.5;
+      }
+
+      .mobile-menu-btn {
+        display: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--ink);
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        z-index: 45;
+      }
+
+      .sidebar-backdrop--open {
+        display: block;
+      }
+
+      .card {
+        overflow-x: auto;
+      }
+
+      @media (max-width: 960px) {
+        .login-shell {
+          grid-template-columns: 1fr;
+        }
+        .login-hero {
+          padding: 24px 20px;
+          gap: 16px;
+        }
+        .hero-copy h1 {
+          font-size: 24px;
+          margin-bottom: 8px;
+        }
+        .hero-copy p {
+          margin-bottom: 0;
+          font-size: 13.5px;
+        }
+        .hero-list,
+        .plan-pill {
+          display: none;
+        }
+        .login-panel {
+          padding: 20px 16px 32px;
+        }
+        .login-card {
+          padding: 22px 18px;
+        }
+        .app-shell {
+          grid-template-columns: 1fr;
+        }
+        .mobile-menu-btn {
+          display: inline-flex;
+        }
+        .sidebar {
+          position: fixed;
+          top: 0;
+          left: 0;
+          bottom: 0;
+          width: 260px;
+          height: 100dvh;
+          z-index: 50;
+          transform: translateX(-100%);
+          transition: transform 0.2s ease;
+          overflow-y: auto;
+        }
+        .sidebar--open {
+          transform: translateX(0);
+        }
+        .topbar {
+          padding: 10px 14px;
+        }
+        .topbar-title {
+          font-size: 16px;
+        }
+        .clock-pill {
+          display: none;
+        }
+        .content {
+          padding: 14px 12px 28px;
+        }
+        .pos-layout,
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+        .kpi-grid {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 10px;
+        }
+        .kpi-val {
+          font-size: 20px;
+        }
+        .prod-grid {
+          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        }
+        #profileForm {
+          grid-template-columns: 1fr !important;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .kpi-grid {
+          grid-template-columns: 1fr;
+        }
+        .demo-row {
+          grid-template-columns: 1fr;
+        }
+        .status-pill {
+          font-size: 10.5px;
+          padding: 4px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ================= 1. LOGIN VIEW ================= -->
+    <div id="loginShell" class="login-shell">
+      <div class="login-hero">
+        <div class="brand-lockup">
+          <div class="brand-mark">CP</div>
+          <div>
+            <div style="font-weight: 800; font-size: 17px; letter-spacing: -0.02em">CloudPOS Pro</div>
+            <div style="font-size: 12px; color: #94a3b8">Retail Point of Sale &amp; Inventory</div>
+          </div>
+        </div>
+
+        <div class="hero-copy">
+          <h1>Fast cloud checkout for modern retail shops.</h1>
+          <p>
+            Manage counter sales, inventory stock levels, customer loyalty, and daily profit
+            reports from one clean browser dashboard.
+          </p>
+          <div class="hero-list">
+            <div class="hero-item">
+              <span class="hero-check">✓</span>
+              <span>Role-based staff login (Manager &amp; Cashier permissions)</span>
+            </div>
+            <div class="hero-item">
+              <span class="hero-check">✓</span>
+              <span>80mm &amp; 58mm thermal receipts, Hold/Resume carts, CSV exports</span>
+            </div>
+            <div class="hero-item">
+              <span class="hero-check">✓</span>
+              <span>Cloud-hosted database with instant reporting</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="plan-pill">
+          <span class="dot" style="color: #60a5fa"></span>
+          Single-Shop Cloud Plan · Requires Active Internet
+        </div>
+      </div>
+
+      <div class="login-panel">
+        <div class="login-card">
+          <h2>Sign in to your store</h2>
+          <p>Enter your staff credentials to open the CloudPOS register.</p>
+
+          <div id="loginError" class="banner banner--err" style="margin-bottom: 14px"></div>
+
+          <form id="loginForm">
+            <div class="field">
+              <label for="loginEmail">Work Email</label>
+              <input
+                id="loginEmail"
+                class="input"
+                type="email"
+                placeholder="manager@hapstore.com"
+                value="manager@hapstore.com"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="loginPass">Password</label>
+              <input
+                id="loginPass"
+                class="input"
+                type="password"
+                placeholder="••••••••"
+                value="demo1234"
+                required
+              />
+            </div>
+            <button class="btn-primary" type="submit" style="margin-top: 6px">
+              Sign In to CloudPOS
+            </button>
+          </form>
+
+          <div class="demo-accounts">
+            <div class="demo-accounts-title">Quick Demo Sign-In</div>
+            <div class="demo-row">
+              <button type="button" class="demo-btn" id="quickManagerBtn">
+                <strong>Manager / Owner</strong>
+                <span>Full access + refunds</span>
+              </button>
+              <button type="button" class="demo-btn" id="quickCashierBtn">
+                <strong>Cashier</strong>
+                <span>POS counter only</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 2. APP SHELL ================= -->
+    <div id="appShell" class="app-shell">
+      <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+      <aside id="appSidebar" class="sidebar">
+        <div>
+          <div class="brand-lockup" style="padding: 2px 4px">
+            <div class="brand-mark" style="width: 34px; height: 34px; font-size: 14px">CP</div>
+            <div>
+              <div style="font-weight: 800; font-size: 15px; color: #fff">CloudPOS Pro</div>
+              <div style="font-size: 11px; color: #94a3b8">Single-Shop Plan</div>
+            </div>
+          </div>
+
+          <div class="side-shop">
+            <div class="side-shop-label">Active Store</div>
+            <div class="side-shop-name" id="sidebarShopName">HapiStore Main</div>
+          </div>
+
+          <nav class="side-nav">
+            <button class="nav-item nav-item--active" data-tab="dashboard">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="9" rx="1.5" />
+                <rect x="14" y="3" width="7" height="5" rx="1.5" />
+                <rect x="14" y="12" width="7" height="9" rx="1.5" />
+                <rect x="3" y="16" width="7" height="5" rx="1.5" />
+              </svg>
+              Dashboard
+            </button>
+            <button class="nav-item" data-tab="pos">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6" />
+              </svg>
+              POS Counter
+            </button>
+            <button class="nav-item" data-tab="inventory">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+              Inventory
+            </button>
+            <button class="nav-item" data-tab="customers">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              Customers
+            </button>
+            <button class="nav-item" data-tab="sales">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+              Reports &amp; Sales
+            </button>
+            <button class="nav-item" data-tab="settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              Settings
+            </button>
+          </nav>
+
+          <button class="side-branch-btn" id="addBranchBtn">+ Add Another Branch</button>
+        </div>
+
+        <div class="side-footer">
+          <div class="user-chip">
+            <div class="avatar" id="userAvatar">GD</div>
+            <div style="min-width: 0">
+              <div
+                id="userNameLabel"
+                style="font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
+              >
+                George David
+              </div>
+              <div id="userRoleLabel" style="font-size: 11px; color: #94a3b8">Manager / Owner</div>
+            </div>
+          </div>
+          <button class="signout-btn" id="signOutBtn">Sign Out / Switch User</button>
+        </div>
+      </aside>
+
+      <div class="main-col">
+        <header class="topbar">
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <h1 class="topbar-title" id="pageTitle">Dashboard</h1>
+          </div>
+          <div class="topbar-right">
+            <span class="clock-pill tabular" id="liveClock"></span>
+            <span id="netBadge" class="status-pill"><span class="dot"></span> CLOUD CONNECTED</span>
+          </div>
+        </header>
+
+        <main class="content">
+          <div id="banner" class="banner"></div>
+
+          <!-- 1. DASHBOARD -->
+          <section id="viewDashboard">
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-top">
+                  <span class="kpi-label">Net Revenue</span>
+                  <span class="badge badge-ok">Live DB</span>
+                </div>
+                <div class="kpi-val tabular" id="dashRev">$0.00</div>
+                <div class="kpi-sub" id="dashSalesCount">0 completed sales</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-top">
+                  <span class="kpi-label">Est. Gross Profit</span>
+                  <span class="badge badge-ok">~42% Margin</span>
+                </div>
+                <div class="kpi-val tabular" style="color: var(--success)" id="dashProfit">$0.00</div>
+                <div class="kpi-sub">After discounts &amp; refunds</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-top">
+                  <span class="kpi-label">Low Stock Items</span>
+                  <span class="badge badge-low">Watchlist</span>
+                </div>
+                <div class="kpi-val tabular" id="dashLowStock">0</div>
+                <div class="kpi-sub">Below 10 units remaining</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-top">
+                  <span class="kpi-label">Saved Customers</span>
+                  <span class="badge badge-ok">Loyalty</span>
+                </div>
+                <div class="kpi-val tabular" id="dashCustomers">0</div>
+                <div class="kpi-sub">1 active store (Single-Shop)</div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center">
+                  <h3 style="margin: 0; font-size: 15px">Revenue by Category</h3>
+                  <button class="btn-secondary" id="dashGoPosBtn">Open POS Counter →</button>
+                </div>
+                <div id="dashCategoryBars" class="bar-list"></div>
+              </div>
+
+              <div class="card">
+                <h3 style="margin: 0 0 12px; font-size: 15px">Recent Cloud Transactions</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Receipt</th>
+                      <th>Customer</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashRecentTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. POS COUNTER -->
+          <section id="viewPos" class="pos-layout" style="display: none">
+            <div class="card">
+              <input
+                id="searchInput"
+                class="input"
+                placeholder="Search products by name, SKU, or scan barcode..."
+              />
+              <div class="chips" id="categoryChips"></div>
+              <div class="prod-grid" id="productGrid"></div>
+            </div>
+
+            <aside class="card">
+              <div class="cart-head">
+                <div>
+                  <strong style="font-size: 15.5px">Current Order</strong>
+                  <div style="font-size: 12px; color: var(--muted)" id="cartCount">0 items</div>
+                </div>
+                <div style="display: flex; gap: 6px">
+                  <button class="btn-secondary" id="holdBtn" style="padding: 5px 9px; font-size: 12px">
+                    Hold
+                  </button>
+                  <button
+                    class="btn-secondary"
+                    id="resumeBtn"
+                    style="padding: 5px 9px; font-size: 12px; display: none"
+                  >
+                    Resume (1)
+                  </button>
+                  <button
+                    id="clearCartBtn"
+                    style="background: none; border: none; color: var(--danger); font-weight: 600; cursor: pointer; font-size: 12px"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+
+              <div style="margin-top: 10px">
+                <select id="cartCustomer" class="input" style="padding: 8px 10px; font-size: 13px"></select>
+              </div>
+
+              <div class="cart-items" id="cartItems"></div>
+
+              <div class="summary">
+                <div class="sum-row"><span>Subtotal</span><span class="tabular" id="sumSub">$0.00</span></div>
+                <div class="sum-row">
+                  <span>Discount</span>
+                  <span>
+                    <button class="chip" id="toggleDiscountBtn" style="padding: 2px 8px; font-size: 11px">
+                      + 10% Off
+                    </button>
+                    <span class="tabular" id="sumDisc" style="margin-left: 6px">$0.00</span>
+                  </span>
+                </div>
+                <div class="sum-row">
+                  <span id="taxLabel">Tax (7.5%)</span><span class="tabular" id="sumTax">$0.00</span>
+                </div>
+                <div class="sum-row sum-total">
+                  <span>Total</span><span class="tabular" id="sumTotal">$0.00</span>
+                </div>
+              </div>
+
+              <div class="pay-methods">
+                <button class="pay-opt pay-opt--active" id="payCash">Cash</button>
+                <button class="pay-opt" id="payCard">Card</button>
+                <button class="pay-opt" id="payMomo">Transfer</button>
+              </div>
+
+              <div id="cashTenderWrap" style="margin-bottom: 12px">
+                <div style="display: flex; gap: 8px; align-items: center">
+                  <input
+                    id="cashTenderInput"
+                    class="input"
+                    type="number"
+                    step="0.01"
+                    placeholder="Cash tendered (e.g. 50.00)"
+                    style="padding: 8px 10px; font-size: 13px"
+                  />
+                  <div style="min-width: 100px; text-align: right; font-size: 12px">
+                    <span style="color: var(--muted)">Change</span><br />
+                    <strong class="tabular" id="changeDue" style="font-size: 15px; color: var(--success)">$0.00</strong>
+                  </div>
+                </div>
+              </div>
+
+              <button class="btn-primary" id="chargeBtn" disabled>Complete Sale ($0.00)</button>
+            </aside>
+          </section>
+
+          <!-- 3. INVENTORY -->
+          <section id="viewInventory" class="card" style="display: none">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px">
+              <div>
+                <h2 style="margin: 0; font-size: 17px">Inventory Management</h2>
+                <span style="font-size: 12.5px; color: var(--muted)"
+                  >Single-shop stock counts (direct number update — no immutable stock ledger)</span
+                >
+              </div>
+              <div style="display: flex; gap: 8px">
+                <button class="btn-secondary" id="exportCsvBtn">Export CSV</button>
+                <button class="btn-primary" id="openAddProdBtn" style="width: auto; padding: 8px 14px; font-size: 13px">
+                  + Add Product
+                </button>
+              </div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Quick Restock</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTable"></tbody>
+            </table>
+          </section>
+
+          <!-- 4. CUSTOMERS -->
+          <section id="viewCustomers" class="grid-2" style="display: none">
+            <div class="card">
+              <h3 style="margin: 0 0 12px; font-size: 16px">Customer Directory &amp; Loyalty</h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th>Points</th>
+                  </tr>
+                </thead>
+                <tbody id="customersTable"></tbody>
+              </table>
+            </div>
+            <div class="card">
+              <h3 style="margin: 0 0 12px; font-size: 16px">Add New Customer</h3>
+              <form id="addCustomerForm" style="display: flex; flex-direction: column; gap: 10px">
+                <input id="custName" class="input" placeholder="Full Name" required />
+                <input id="custPhone" class="input" placeholder="Phone Number" required />
+                <button class="btn-primary" type="submit">Save Customer</button>
+              </form>
+            </div>
+          </section>
+
+          <!-- 5. REPORTS & SALES -->
+          <section id="viewSales" style="display: none">
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-label">Net Revenue</div>
+                <div class="kpi-val tabular" id="kpiRev">$0.00</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">Est. Gross Profit</div>
+                <div class="kpi-val tabular" style="color: var(--success)" id="kpiProfit">$0.00</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">Completed Sales</div>
+                <div class="kpi-val tabular" id="kpiCount">0</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">Active Branches</div>
+                <div class="kpi-val">1 <span style="font-size: 12px; color: var(--muted)">(Single-Shop)</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px">
+                <h3 style="margin: 0; font-size: 16px">Sales History</h3>
+                <span id="payBreakdown" style="font-size: 12.5px; color: var(--muted)"></span>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Receipt #</th>
+                    <th>Time</th>
+                    <th>Customer</th>
+                    <th>Payment</th>
+                    <th>Total</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="salesTable"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 6. SETTINGS -->
+          <section id="viewSettings" style="display: none; flex-direction: column; gap: 16px">
+            <!-- Profile card (visible to ALL roles, including Cashiers) -->
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px">
+                <div>
+                  <h2 style="margin: 0 0 4px; font-size: 17px">My Profile &amp; Security</h2>
+                  <p style="color: var(--muted); font-size: 13px; margin: 0">
+                    Update your display name or sign-in password for this terminal.
+                  </p>
+                </div>
+                <span id="profileRoleBadge" class="badge badge-ok">Manager / Owner</span>
+              </div>
+              <form id="profileForm" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; max-width: 780px">
+                <div>
+                  <label style="font-size: 12px; font-weight: 700">Full Name</label>
+                  <input id="profName" class="input" required style="margin-top: 4px" />
+                </div>
+                <div>
+                  <label style="font-size: 12px; font-weight: 700">Work Email</label>
+                  <input id="profEmail" class="input" disabled style="margin-top: 4px; background: #f8fafc; color: var(--muted)" />
+                </div>
+                <div>
+                  <label style="font-size: 12px; font-weight: 700">New Password (Optional)</label>
+                  <input id="profPass" class="input" type="password" placeholder="Leave blank to keep" style="margin-top: 4px" />
+                </div>
+                <div style="grid-column: 1 / -1">
+                  <button class="btn-primary" type="submit" style="width: auto; padding: 9px 18px">
+                    Update My Profile
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Cashier notice -->
+            <div id="cashierSettingsNotice" class="card" style="display: none; background: #f8fafc">
+              <strong style="font-size: 14px; display: block; margin-bottom: 4px">Store &amp; Staff Settings Locked</strong>
+              <span style="font-size: 13px; color: var(--muted)">
+                Store name, tax rates, and staff user management are restricted to <strong>Manager / Owner</strong> accounts.
+              </span>
+            </div>
+
+            <!-- Manager-only Shop Settings & Staff Management -->
+            <div id="managerSettingsBlock" style="display: flex; flex-direction: column; gap: 16px">
+              <div class="card">
+                <h2 style="margin: 0 0 6px; font-size: 17px">Shop Settings (Manager Only)</h2>
+                <p style="color: var(--muted); font-size: 13.5px; margin-top: 0">
+                  CloudPOS Pro Single-Shop Edition — live database, staff authentication, receipts &amp; reports.
+                </p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 600px">
+                  <div>
+                    <label style="font-size: 12px; font-weight: 700">Shop Name</label>
+                    <input id="setShopName" class="input" style="margin-top: 4px" value="HapiStore Main" />
+                  </div>
+                  <div>
+                    <label style="font-size: 12px; font-weight: 700">Tax Rate (%)</label>
+                    <input id="setTaxRate" class="input" type="number" step="0.5" style="margin-top: 4px" value="7.5" />
+                  </div>
+                </div>
+                <button class="btn-primary" id="saveSettingsBtn" style="width: auto; margin-top: 16px; padding: 10px 18px">
+                  Save Settings
+                </button>
+              </div>
+
+              <div class="grid-2">
+                <div class="card">
+                  <h3 style="margin: 0 0 4px; font-size: 16px">Staff &amp; User Accounts</h3>
+                  <p style="color: var(--muted); font-size: 12.5px; margin: 0 0 12px">
+                    Manage who can sign in to this store register and what actions they can perform.
+                  </p>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Staff Member</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="staffTable"></tbody>
+                  </table>
+                </div>
+
+                <div class="card">
+                  <h3 style="margin: 0 0 12px; font-size: 16px">Add Staff Member</h3>
+                  <form id="addStaffForm" style="display: flex; flex-direction: column; gap: 10px">
+                    <div>
+                      <label style="font-size: 12px; font-weight: 600; color: var(--ink-2)">Full Name</label>
+                      <input id="staffName" class="input" placeholder="e.g. Chidi Okafor" required style="margin-top: 4px" />
+                    </div>
+                    <div>
+                      <label style="font-size: 12px; font-weight: 600; color: var(--ink-2)">Work Email</label>
+                      <input id="staffEmail" class="input" type="email" placeholder="chidi@hapstore.com" required style="margin-top: 4px" />
+                    </div>
+                    <div>
+                      <label style="font-size: 12px; font-weight: 600; color: var(--ink-2)">Temporary Password</label>
+                      <input id="staffPassword" class="input" type="text" value="demo1234" required style="margin-top: 4px" />
+                    </div>
+                    <div>
+                      <label style="font-size: 12px; font-weight: 600; color: var(--ink-2)">Role</label>
+                      <select id="staffRole" class="input" style="margin-top: 4px">
+                        <option value="cashier">Cashier (POS Counter Only)</option>
+                        <option value="manager">Manager / Owner (Full Access + Refunds)</option>
+                      </select>
+                    </div>
+                    <button class="btn-primary" type="submit" style="margin-top: 4px">+ Add Staff Account</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- RECEIPT MODAL -->
+    <div id="receiptBackdrop" class="modal-backdrop">
+      <div class="modal">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <h3 style="margin: 0; font-size: 16px">Receipt Ready</h3>
+          <div style="display: flex; gap: 4px">
+            <button class="chip chip--active" id="w80Btn">80mm</button>
+            <button class="chip" id="w58Btn">58mm</button>
+          </div>
+        </div>
+        <div id="receiptContent" class="receipt-box"></div>
+        <div style="display: flex; gap: 8px">
+          <button class="btn-primary" id="printReceiptBtn">Print Receipt</button>
+          <button
+            class="btn-secondary"
+            style="width: 100%"
+            onclick="document.getElementById('receiptBackdrop').style.display='none'"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD PRODUCT MODAL -->
+    <div id="addProdBackdrop" class="modal-backdrop">
+      <div class="modal">
+        <h3 style="margin: 0 0 12px; font-size: 16px">Add Product</h3>
+        <form id="addProdForm" style="display: flex; flex-direction: column; gap: 10px">
+          <input id="newProdName" class="input" placeholder="Product Name" required />
+          <input id="newProdSku" class="input" placeholder="SKU (e.g. BEV-040)" required />
+          <input id="newProdPrice" class="input" type="number" step="0.01" placeholder="Price ($)" required />
+          <input id="newProdStock" class="input" type="number" placeholder="Starting Stock" value="20" required />
+          <div style="display: flex; gap: 8px">
+            <button class="btn-primary" type="submit">Create</button>
+            <button
+              class="btn-secondary"
+              type="button"
+              style="width: 100%"
+              onclick="document.getElementById('addProdBackdrop').style.display='none'"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- UPGRADE / MULTI-BRANCH PAYWALL MODAL -->
+    <div id="upgradeBackdrop" class="modal-backdrop">
+      <div class="modal">
+        <div class="badge badge-low" style="margin-bottom: 10px">Single-Shop License Limit</div>
+        <h3 style="margin: 0 0 8px; font-size: 18px">Multi-Branch Requires Enterprise</h3>
+        <p style="margin: 0 0 14px; font-size: 13.5px; color: var(--muted); line-height: 1.55">
+          Your <strong>$1,000 CloudPOS Pro</strong> license supports <strong>1 store location</strong> and requires a continuous internet connection.
+          Upgrade to the <strong>$10,000+ Enterprise Tier</strong> for unlimited branches, offline-first IndexedDB sync, supplier purchase orders, and consolidated owner dashboards.
+        </p>
+        <button
+          class="btn-primary"
+          onclick="document.getElementById('upgradeBackdrop').style.display='none'"
+        >
+          Got It
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const STORAGE_KEY = 'cloudpos_1000_saas_v3';
+      const USER_KEY = 'cloudpos_1000_user_v3';
+
+      const defaultState = {
+        shopName: 'HapiStore Main',
+        taxRate: 7.5,
+        staff: [
+          { id: 1, name: 'George David', email: 'manager@hapstore.com', password: 'demo1234', role: 'manager', initials: 'GD' },
+          { id: 2, name: 'Sarah Adeyemi', email: 'cashier@hapstore.com', password: 'demo1234', role: 'cashier', initials: 'SA' },
+        ],
+        products: [
+          { id: 1, name: 'Arabica Coffee 250g', sku: 'BEV-001', cat: 'Beverages', price: 12.5, cost: 7.0, stock: 24 },
+          { id: 2, name: 'Barista Oat Milk 1L', sku: 'DAI-004', cat: 'Dairy', price: 4.2, cost: 2.5, stock: 8 },
+          { id: 3, name: 'Sourdough Loaf', sku: 'BAK-002', cat: 'Bakery', price: 5.5, cost: 2.8, stock: 12 },
+          { id: 4, name: 'Organic Honey Jar', sku: 'PAN-009', cat: 'Pantry', price: 9.0, cost: 5.2, stock: 15 },
+          { id: 5, name: 'Aged Cheddar 200g', sku: 'DAI-012', cat: 'Dairy', price: 6.4, cost: 3.9, stock: 6 },
+          { id: 6, name: 'Cold Brew Bottle', sku: 'BEV-015', cat: 'Beverages', price: 3.75, cost: 1.8, stock: 30 },
+          { id: 7, name: 'Dark Chocolate Bar', sku: 'SNK-003', cat: 'Snacks', price: 3.25, cost: 1.6, stock: 42 },
+          { id: 8, name: 'Almond Croissant', sku: 'BAK-011', cat: 'Bakery', price: 4.5, cost: 2.1, stock: 5 },
+        ],
+        customers: [
+          { id: 1, name: 'Walk-in Customer', phone: '—', points: 0 },
+          { id: 2, name: 'Amara Okafor', phone: '+234 803 555 0192', points: 145 },
+          { id: 3, name: 'David Mensah', phone: '+234 809 555 0144', points: 80 },
+        ],
+        sales: [
+          {
+            id: 'CP-1001',
+            time: '09:14:22 AM',
+            customer: 'Amara Okafor',
+            payment: 'Card',
+            total: 23.65,
+            cost: 12.3,
+            refunded: false,
+            items: [
+              { name: 'Arabica Coffee 250g', cat: 'Beverages', qty: 1, price: 12.5 },
+              { name: 'Organic Honey Jar', cat: 'Pantry', qty: 1, price: 9.0 },
+            ],
+          },
+          {
+            id: 'CP-1002',
+            time: '10:42:08 AM',
+            customer: 'Walk-in Customer',
+            payment: 'Cash',
+            total: 10.75,
+            cost: 4.9,
+            refunded: false,
+            items: [
+              { name: 'Sourdough Loaf', cat: 'Bakery', qty: 1, price: 5.5 },
+              { name: 'Almond Croissant', cat: 'Bakery', qty: 1, price: 4.5 },
+            ],
+          },
+        ],
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : structuredClone(defaultState);
+        } catch {
+          return structuredClone(defaultState);
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      const state = loadState();
+      if (!Array.isArray(state.staff) || state.staff.length === 0) {
+        state.staff = structuredClone(defaultState.staff);
+        saveState();
+      }
+      let currentUser = null; // { name, email, role: 'manager' | 'cashier', initials }
+      let activeTab = 'dashboard';
+      let activeCategory = 'All';
+      let paymentMethod = 'Cash';
+      let discountOn = false;
+      let cart = [];
+      let heldCart = null;
+      let lastReceiptText = '';
+      let receiptWidth = '80mm';
+
+      const fmt = (n) => '$' + Number(n).toFixed(2);
+
+      function updateClock() {
+        const el = document.getElementById('liveClock');
+        if (el) el.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      function showBanner(msg, isError) {
+        const el = document.getElementById('banner');
+        el.textContent = msg;
+        el.className = 'banner ' + (isError ? 'banner--err' : 'banner--ok');
+        el.style.display = 'block';
+        clearTimeout(el._t);
+        el._t = setTimeout(() => (el.style.display = 'none'), 5000);
+      }
+
+      function updateNetworkBadge() {
+        const badge = document.getElementById('netBadge');
+        if (!badge) return;
+        if (navigator.onLine) {
+          badge.className = 'status-pill';
+          badge.innerHTML = '<span class="dot"></span> CLOUD CONNECTED';
+        } else {
+          badge.className = 'status-pill status-pill--offline';
+          badge.innerHTML = '<span class="dot"></span> OFFLINE — CLOUD UNREACHABLE';
+        }
+      }
+      window.addEventListener('online', updateNetworkBadge);
+      window.addEventListener('offline', updateNetworkBadge);
+
+      /* ================= AUTH ================= */
+      function enterApp(user, initialTab) {
+        currentUser = user;
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+
+        document.getElementById('userAvatar').textContent = currentUser.initials;
+        document.getElementById('userNameLabel').textContent = currentUser.name;
+        document.getElementById('userRoleLabel').textContent =
+          currentUser.role === 'manager' ? 'Manager / Owner' : 'Cashier';
+
+        document.getElementById('loginShell').style.display = 'none';
+        document.getElementById('appShell').style.display = 'grid';
+        updateNetworkBadge();
+        switchTab(initialTab || (currentUser.role === 'cashier' ? 'pos' : 'dashboard'));
+        renderAll();
+      }
+
+      function completeLogin(email, password, fallbackRole) {
+        const loginErr = document.getElementById('loginError');
+        if (!navigator.onLine) {
+          loginErr.textContent =
+            '503 Service Unavailable — Cannot reach CloudPOS authentication server. Internet connection required.';
+          loginErr.style.display = 'block';
+          return;
+        }
+        const match = state.staff.find((u) => u.email.toLowerCase() === email.toLowerCase());
+        if (match) {
+          if (password && match.password && match.password !== password) {
+            loginErr.textContent = 'Invalid email or password. Check your staff credentials and try again.';
+            loginErr.style.display = 'block';
+            return;
+          }
+          loginErr.style.display = 'none';
+          enterApp({ name: match.name, email: match.email, role: match.role, initials: match.initials });
+          return;
+        }
+        if (fallbackRole) {
+          loginErr.style.display = 'none';
+          const user =
+            fallbackRole === 'cashier'
+              ? { name: 'Sarah Adeyemi', email, role: 'cashier', initials: 'SA' }
+              : { name: 'George David', email, role: 'manager', initials: 'GD' };
+          enterApp(user);
+          return;
+        }
+        loginErr.textContent = 'No staff account found for ' + email + '. Ask a Manager to add your account in Settings.';
+        loginErr.style.display = 'block';
+      }
+
+      document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const password = document.getElementById('loginPass').value;
+        completeLogin(email, password);
+      });
+
+      document.getElementById('quickManagerBtn').addEventListener('click', () => {
+        document.getElementById('loginEmail').value = 'manager@hapstore.com';
+        document.getElementById('loginPass').value = 'demo1234';
+        completeLogin('manager@hapstore.com', 'demo1234', 'manager');
+      });
+
+      document.getElementById('quickCashierBtn').addEventListener('click', () => {
+        document.getElementById('loginEmail').value = 'cashier@hapstore.com';
+        document.getElementById('loginPass').value = 'demo1234';
+        completeLogin('cashier@hapstore.com', 'demo1234', 'cashier');
+      });
+
+      document.getElementById('signOutBtn').addEventListener('click', () => {
+        currentUser = null;
+        localStorage.removeItem(USER_KEY);
+        discountOn = false;
+        document.getElementById('appShell').style.display = 'none';
+        document.getElementById('loginShell').style.display = 'grid';
+      });
+
+      /* ================= NAVIGATION ================= */
+      const tabTitles = {
+        dashboard: 'Dashboard',
+        pos: 'POS Counter',
+        inventory: 'Inventory Management',
+        customers: 'Customers & Loyalty',
+        sales: 'Reports & Sales',
+        settings: 'Shop Settings',
+      };
+
+      function switchTab(tab) {
+        activeTab = tab;
+        const isMgr = currentUser?.role === 'manager';
+        document.getElementById('pageTitle').textContent =
+          tab === 'settings' && !isMgr ? 'My Profile & Settings' : tabTitles[tab] || 'CloudPOS Pro';
+        document.querySelectorAll('.nav-item').forEach((btn) => {
+          btn.classList.toggle('nav-item--active', btn.dataset.tab === tab);
+        });
+        document.getElementById('viewDashboard').style.display = tab === 'dashboard' ? 'block' : 'none';
+        document.getElementById('viewPos').style.display = tab === 'pos' ? 'grid' : 'none';
+        document.getElementById('viewInventory').style.display = tab === 'inventory' ? 'block' : 'none';
+        document.getElementById('viewCustomers').style.display = tab === 'customers' ? 'grid' : 'none';
+        document.getElementById('viewSales').style.display = tab === 'sales' ? 'block' : 'none';
+        document.getElementById('viewSettings').style.display = tab === 'settings' ? 'flex' : 'none';
+        if (tab === 'settings') renderProfileAndSettingsVisibility();
+      }
+
+      function closeMobileNav() {
+        document.getElementById('appSidebar')?.classList.remove('sidebar--open');
+        document.getElementById('sidebarBackdrop')?.classList.remove('sidebar-backdrop--open');
+      }
+
+      document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+        document.getElementById('appSidebar')?.classList.toggle('sidebar--open');
+        document.getElementById('sidebarBackdrop')?.classList.toggle('sidebar-backdrop--open');
+      });
+
+      document.getElementById('sidebarBackdrop')?.addEventListener('click', closeMobileNav);
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.dataset.tab);
+          closeMobileNav();
+        });
+      });
+      document.getElementById('dashGoPosBtn').addEventListener('click', () => switchTab('pos'));
+      document.getElementById('addBranchBtn').addEventListener('click', () => {
+        document.getElementById('upgradeBackdrop').style.display = 'grid';
+      });
+
+      /* ================= RENDERERS ================= */
+      function renderDashboard() {
+        const activeSales = state.sales.filter((s) => !s.refunded);
+        const rev = activeSales.reduce((s, x) => s + x.total, 0);
+        const cost = activeSales.reduce((s, x) => s + (x.cost || x.total * 0.58), 0);
+        const lowCount = state.products.filter((p) => p.stock < 10).length;
+
+        document.getElementById('dashRev').textContent = fmt(rev);
+        document.getElementById('dashSalesCount').textContent = `${activeSales.length} completed sale(s)`;
+        document.getElementById('dashProfit').textContent = fmt(Math.max(0, rev - cost));
+        document.getElementById('dashLowStock').textContent = String(lowCount);
+        document.getElementById('dashCustomers').textContent = String(Math.max(0, state.customers.length - 1));
+
+        // Category revenue bars
+        const catMap = {};
+        activeSales.forEach((s) => {
+          (s.items || []).forEach((it) => {
+            const c = it.cat || 'General';
+            catMap[c] = (catMap[c] || 0) + it.price * it.qty;
+          });
+        });
+        const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+        const maxVal = entries[0]?.[1] || 1;
+        document.getElementById('dashCategoryBars').innerHTML =
+          entries.length === 0
+            ? '<div style="color:var(--muted);font-size:13px">No sales recorded yet.</div>'
+            : entries
+                .map(
+                  ([cat, val]) => `
+                <div>
+                  <div class="bar-row-head">
+                    <strong>${cat}</strong>
+                    <span class="tabular" style="font-weight:700">${fmt(val)}</span>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" style="width:${Math.max(8, Math.round((val / maxVal) * 100))}%"></div>
+                  </div>
+                </div>`
+                )
+                .join('');
+
+        document.getElementById('dashRecentTable').innerHTML =
+          state.sales
+            .slice(0, 5)
+            .map(
+              (s) => `
+            <tr>
+              <td style="font-weight:600">${s.id}</td>
+              <td>${s.customer}</td>
+              <td class="tabular" style="font-weight:700;${s.refunded ? 'text-decoration:line-through;color:var(--danger)' : ''}">${fmt(s.total)}</td>
+            </tr>`
+            )
+            .join('') || '<tr><td colspan="3" style="color:var(--muted)">No sales yet</td></tr>';
+      }
+
+      function renderCategories() {
+        const cats = ['All', ...new Set(state.products.map((p) => p.cat))];
+        const wrap = document.getElementById('categoryChips');
+        wrap.innerHTML = '';
+        cats.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.className = 'chip' + (c === activeCategory ? ' chip--active' : '');
+          btn.textContent = c;
+          btn.onclick = () => {
+            activeCategory = c;
+            renderCategories();
+            renderProducts();
+          };
+          wrap.appendChild(btn);
+        });
+      }
+
+      function renderProducts() {
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        const grid = document.getElementById('productGrid');
+        grid.innerHTML = '';
+        state.products
+          .filter(
+            (p) =>
+              (activeCategory === 'All' || p.cat === activeCategory) &&
+              (!q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q))
+          )
+          .forEach((p) => {
+            const cls = p.stock <= 0 ? 'badge-out' : p.stock < 10 ? 'badge-low' : 'badge-ok';
+            const card = document.createElement('button');
+            card.className = 'prod-card';
+            card.innerHTML = `
+              <div>
+                <div class="prod-cat">${p.cat}</div>
+                <div class="prod-name">${p.name}</div>
+                <div class="prod-sku">${p.sku}</div>
+              </div>
+              <div class="prod-foot">
+                <span class="prod-price tabular">${fmt(p.price)}</span>
+                <span class="badge ${cls}">${p.stock} left</span>
+              </div>`;
+            card.onclick = () => addToCart(p.id);
+            grid.appendChild(card);
+          });
+      }
+
+      function addToCart(id) {
+        const prod = state.products.find((p) => p.id === id);
+        if (!prod || prod.stock <= 0) {
+          showBanner(`${prod ? prod.name : 'Item'} is out of stock.`, true);
+          return;
+        }
+        const existing = cart.find((c) => c.id === id);
+        if (existing) {
+          if (existing.qty >= prod.stock) {
+            showBanner(`Only ${prod.stock} units available.`, true);
+            return;
+          }
+          existing.qty += 1;
+        } else {
+          cart.push({ id: prod.id, name: prod.name, cat: prod.cat, price: prod.price, cost: prod.cost, qty: 1 });
+        }
+        renderCart();
+      }
+
+      function calcTotals() {
+        const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
+        const disc = discountOn ? +(sub * 0.1).toFixed(2) : 0;
+        const taxable = Math.max(0, sub - disc);
+        const tax = +(taxable * (state.taxRate / 100)).toFixed(2);
+        const total = +(taxable + tax).toFixed(2);
+        return { sub, disc, tax, total };
+      }
+
+      function renderCart() {
+        const wrap = document.getElementById('cartItems');
+        const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+        document.getElementById('cartCount').textContent = `${totalQty} item(s)`;
+
+        if (cart.length === 0) {
+          wrap.innerHTML =
+            '<div style="text-align:center;color:var(--muted);padding:44px 10px;font-size:13px">Select products on the left to build an order</div>';
+        } else {
+          wrap.innerHTML = '';
+          cart.forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'cart-line';
+            row.innerHTML = `
+              <div>
+                <div style="font-weight:600">${item.name}</div>
+                <div style="font-size:11.5px;color:var(--muted)" class="tabular">${fmt(item.price)} each</div>
+              </div>
+              <div class="qty-ctrl">
+                <button class="qty-btn" data-d="-1">−</button>
+                <strong class="tabular">${item.qty}</strong>
+                <button class="qty-btn" data-d="1">+</button>
+                <strong class="tabular" style="min-width:56px;text-align:right">${fmt(item.price * item.qty)}</strong>
+              </div>`;
+            row.querySelectorAll('.qty-btn').forEach((b) => {
+              b.onclick = () => {
+                const d = Number(b.dataset.d);
+                item.qty += d;
+                if (item.qty <= 0) cart = cart.filter((c) => c.id !== item.id);
+                renderCart();
+              };
+            });
+            wrap.appendChild(row);
+          });
+        }
+
+        const { sub, disc, tax, total } = calcTotals();
+        document.getElementById('sumSub').textContent = fmt(sub);
+        document.getElementById('sumDisc').textContent = '-' + fmt(disc);
+        document.getElementById('taxLabel').textContent = `Tax (${state.taxRate}%)`;
+        document.getElementById('sumTax').textContent = fmt(tax);
+        document.getElementById('sumTotal').textContent = fmt(total);
+
+        const tendered = parseFloat(document.getElementById('cashTenderInput').value) || 0;
+        const change = Math.max(0, tendered - total);
+        document.getElementById('changeDue').textContent = fmt(change);
+
+        const chargeBtn = document.getElementById('chargeBtn');
+        chargeBtn.disabled = cart.length === 0;
+        chargeBtn.textContent = `Complete Sale (${fmt(total)})`;
+        document.getElementById('resumeBtn').style.display = heldCart ? 'inline-block' : 'none';
+      }
+
+      function renderInventory() {
+        document.getElementById('inventoryTable').innerHTML = state.products
+          .map(
+            (p) => `
+          <tr>
+            <td style="font-weight:600">${p.name}</td>
+            <td style="color:var(--muted)">${p.sku}</td>
+            <td>${p.cat}</td>
+            <td class="tabular">${fmt(p.price)}</td>
+            <td><span class="badge ${p.stock <= 0 ? 'badge-out' : p.stock < 10 ? 'badge-low' : 'badge-ok'}">${p.stock}</span></td>
+            <td><button class="btn-secondary" onclick="restockProduct(${p.id})">+10 Stock</button></td>
+          </tr>`
+          )
+          .join('');
+      }
+
+      window.restockProduct = function (id) {
+        if (!navigator.onLine) {
+          showBanner('503 Service Unavailable — Cannot update inventory while offline.', true);
+          return;
+        }
+        const p = state.products.find((x) => x.id === id);
+        if (p) {
+          p.stock += 10;
+          saveState();
+          renderAll();
+          showBanner(`Restocked +10 units of ${p.name}.`, false);
+        }
+      };
+
+      function renderCustomers() {
+        const select = document.getElementById('cartCustomer');
+        const prev = select.value;
+        select.innerHTML = state.customers
+          .map((c) => `<option value="${c.id}">${c.name}${c.points ? ` (${c.points} pts)` : ''}</option>`)
+          .join('');
+        if (prev) select.value = prev;
+
+        document.getElementById('customersTable').innerHTML = state.customers
+          .filter((c) => c.id !== 1)
+          .map(
+            (c) => `
+          <tr>
+            <td style="font-weight:600">${c.name}</td>
+            <td style="color:var(--muted)">${c.phone}</td>
+            <td><span class="badge badge-ok">${c.points} pts</span></td>
+          </tr>`
+          )
+          .join('');
+      }
+
+      function renderSales() {
+        const activeSales = state.sales.filter((s) => !s.refunded);
+        const rev = activeSales.reduce((s, x) => s + x.total, 0);
+        const cost = activeSales.reduce((s, x) => s + (x.cost || x.total * 0.58), 0);
+
+        document.getElementById('kpiRev').textContent = fmt(rev);
+        document.getElementById('kpiProfit').textContent = fmt(Math.max(0, rev - cost));
+        document.getElementById('kpiCount').textContent = String(activeSales.length);
+
+        const byPay = { Cash: 0, Card: 0, Transfer: 0 };
+        activeSales.forEach((s) => (byPay[s.payment] = (byPay[s.payment] || 0) + s.total));
+        document.getElementById('payBreakdown').textContent =
+          `Cash ${fmt(byPay.Cash)} · Card ${fmt(byPay.Card)} · Transfer ${fmt(byPay.Transfer)}`;
+
+        document.getElementById('salesTable').innerHTML =
+          state.sales
+            .map(
+              (s) => `
+            <tr>
+              <td style="font-weight:700">${s.id}</td>
+              <td style="color:var(--muted)">${s.time}</td>
+              <td>${s.customer}</td>
+              <td>${s.payment}</td>
+              <td class="tabular" style="font-weight:700;${s.refunded ? 'text-decoration:line-through;color:var(--danger)' : ''}">${fmt(s.total)}</td>
+              <td>
+                ${
+                  s.refunded
+                    ? '<span class="badge badge-out">Refunded</span>'
+                    : `<button class="btn-danger-soft" onclick="refundSale('${s.id}')">Refund</button>`
+                }
+              </td>
+            </tr>`
+            )
+            .join('') || '<tr><td colspan="6" style="color:var(--muted)">No sales recorded yet.</td></tr>';
+      }
+
+      window.refundSale = function (id) {
+        if (currentUser?.role !== 'manager') {
+          showBanner('Manager Approval Required: Cashiers cannot issue refunds.', true);
+          return;
+        }
+        if (!navigator.onLine) {
+          showBanner('503 Service Unavailable — Cloud refund blocked while offline.', true);
+          return;
+        }
+        const sale = state.sales.find((s) => s.id === id);
+        if (sale && !sale.refunded) {
+          sale.refunded = true;
+          saveState();
+          renderAll();
+          showBanner(`Refund issued for receipt ${id}.`, false);
+        }
+      };
+
+      function renderStaff() {
+        const tbody = document.getElementById('staffTable');
+        if (!tbody) return;
+        tbody.innerHTML = state.staff
+          .map(
+            (u) => `
+          <tr>
+            <td style="font-weight:600">${u.name}</td>
+            <td style="color:var(--muted)">${u.email}</td>
+            <td>
+              <span class="badge ${u.role === 'manager' ? 'badge-ok' : 'badge-low'}">
+                ${u.role === 'manager' ? 'Manager / Owner' : 'Cashier'}
+              </span>
+            </td>
+            <td>
+              ${
+                currentUser && currentUser.email.toLowerCase() === u.email.toLowerCase()
+                  ? '<span style="font-size:12px;color:var(--muted)">Active</span>'
+                  : `<button class="btn-danger-soft" onclick="removeStaff(${u.id})">Remove</button>`
+              }
+            </td>
+          </tr>`
+          )
+          .join('');
+      }
+
+      window.removeStaff = function (id) {
+        if (!navigator.onLine) {
+          showBanner('503 Service Unavailable — Cannot remove staff while offline.', true);
+          return;
+        }
+        state.staff = state.staff.filter((u) => u.id !== id);
+        saveState();
+        renderStaff();
+        showBanner('Staff account removed.', false);
+      };
+
+      function renderProfileAndSettingsVisibility() {
+        if (!currentUser) return;
+        const isMgr = currentUser.role === 'manager';
+        document.getElementById('profName').value = currentUser.name;
+        document.getElementById('profEmail').value = currentUser.email;
+        document.getElementById('profPass').value = '';
+        const roleBadge = document.getElementById('profileRoleBadge');
+        roleBadge.textContent = isMgr ? 'Manager / Owner' : 'Cashier';
+        roleBadge.className = 'badge ' + (isMgr ? 'badge-ok' : 'badge-low');
+        document.getElementById('managerSettingsBlock').style.display = isMgr ? 'flex' : 'none';
+        document.getElementById('cashierSettingsNotice').style.display = isMgr ? 'none' : 'block';
+      }
+
+      function renderAll() {
+        document.getElementById('sidebarShopName').textContent = state.shopName;
+        document.getElementById('setShopName').value = state.shopName;
+        document.getElementById('setTaxRate').value = state.taxRate;
+        renderDashboard();
+        renderCategories();
+        renderProducts();
+        renderCustomers();
+        renderCart();
+        renderInventory();
+        renderSales();
+        renderStaff();
+        renderProfileAndSettingsVisibility();
+      }
+
+      /* ================= EVENTS ================= */
+      document.getElementById('searchInput').addEventListener('input', renderProducts);
+      document.getElementById('cashTenderInput').addEventListener('input', renderCart);
+
+      document.getElementById('clearCartBtn').onclick = () => {
+        cart = [];
+        discountOn = false;
+        renderCart();
+      };
+
+      document.getElementById('holdBtn').onclick = () => {
+        if (cart.length === 0) return;
+        heldCart = [...cart];
+        cart = [];
+        renderCart();
+        showBanner('Order placed on hold.', false);
+      };
+
+      document.getElementById('resumeBtn').onclick = () => {
+        if (!heldCart) return;
+        cart = [...heldCart];
+        heldCart = null;
+        renderCart();
+      };
+
+      document.getElementById('toggleDiscountBtn').onclick = () => {
+        if (currentUser?.role !== 'manager') {
+          showBanner('Manager Approval Required: Cashiers cannot apply 10% manual discounts.', true);
+          return;
+        }
+        discountOn = !discountOn;
+        document.getElementById('toggleDiscountBtn').classList.toggle('chip--active', discountOn);
+        renderCart();
+      };
+
+      ['payCash', 'payCard', 'payMomo'].forEach((id) => {
+        document.getElementById(id).onclick = () => {
+          paymentMethod = id === 'payCash' ? 'Cash' : id === 'payCard' ? 'Card' : 'Transfer';
+          ['payCash', 'payCard', 'payMomo'].forEach((x) =>
+            document.getElementById(x).classList.toggle('pay-opt--active', x === id)
+          );
+          document.getElementById('cashTenderWrap').style.display = paymentMethod === 'Cash' ? 'block' : 'none';
+        };
+      });
+
+      document.getElementById('chargeBtn').onclick = () => {
+        if (!navigator.onLine) {
+          showBanner(
+            '503 Service Unavailable — CloudPOS Pro requires an active internet connection. Sale blocked.',
+            true
+          );
+          return;
+        }
+        const { sub, disc, tax, total } = calcTotals();
+        const custId = Number(document.getElementById('cartCustomer').value);
+        const cust = state.customers.find((c) => c.id === custId) || state.customers[0];
+
+        const saleCost = cart.reduce((s, i) => s + (i.cost || i.price * 0.58) * i.qty, 0);
+        cart.forEach((item) => {
+          const p = state.products.find((x) => x.id === item.id);
+          if (p) p.stock = Math.max(0, p.stock - item.qty);
+        });
+        if (cust && cust.id !== 1) cust.points += Math.floor(total);
+
+        const receiptId = 'CP-' + (1001 + state.sales.length);
+        const nowStr = new Date().toLocaleTimeString();
+        state.sales.unshift({
+          id: receiptId,
+          time: nowStr,
+          customer: cust.name,
+          payment: paymentMethod,
+          total,
+          cost: saleCost,
+          refunded: false,
+          items: cart.map((i) => ({ name: i.name, cat: i.cat, qty: i.qty, price: i.price })),
+        });
+        saveState();
+
+        const lines = cart.map((i) => `${i.qty}x ${i.name.padEnd(20)} ${fmt(i.price * i.qty)}`).join('\n');
+        lastReceiptText = [
+          `      ${state.shopName.toUpperCase()}`,
+          `   CloudPOS Pro · ${receiptId}`,
+          `--------------------------------`,
+          `Cashier:  ${currentUser.name}`,
+          `Customer: ${cust.name}`,
+          `Time:     ${nowStr}`,
+          `--------------------------------`,
+          lines,
+          `--------------------------------`,
+          `Subtotal: ${fmt(sub)}`,
+          disc > 0 ? `Discount: -${fmt(disc)}` : null,
+          `Tax:      ${fmt(tax)}`,
+          `TOTAL:    ${fmt(total)} (${paymentMethod})`,
+          `--------------------------------`,
+          `   Thank you for shopping!`,
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        document.getElementById('receiptContent').textContent = lastReceiptText;
+        document.getElementById('receiptBackdrop').style.display = 'grid';
+
+        cart = [];
+        discountOn = false;
+        document.getElementById('toggleDiscountBtn').classList.remove('chip--active');
+        document.getElementById('cashTenderInput').value = '';
+        renderAll();
+      };
+
+      document.getElementById('w80Btn').onclick = () => {
+        receiptWidth = '80mm';
+        document.getElementById('receiptContent').style.maxWidth = '100%';
+        document.getElementById('w80Btn').classList.add('chip--active');
+        document.getElementById('w58Btn').classList.remove('chip--active');
+      };
+      document.getElementById('w58Btn').onclick = () => {
+        receiptWidth = '58mm';
+        document.getElementById('receiptContent').style.maxWidth = '240px';
+        document.getElementById('w58Btn').classList.add('chip--active');
+        document.getElementById('w80Btn').classList.remove('chip--active');
+      };
+
+      document.getElementById('printReceiptBtn').onclick = () => {
+        const frame = document.createElement('iframe');
+        frame.style.position = 'fixed';
+        frame.style.right = '0';
+        frame.style.bottom = '0';
+        frame.style.width = '0';
+        frame.style.height = '0';
+        frame.style.border = '0';
+        document.body.appendChild(frame);
+
+        const doc = frame.contentWindow.document;
+        const safeText = lastReceiptText
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        const widthMm = receiptWidth === '58mm' ? '58mm' : '80mm';
+
+        doc.open();
+        doc.write(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Receipt</title>
+    <style>
+      @page { size: ${widthMm} auto; margin: 4mm; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 4mm;
+        background: #ffffff;
+        color: #000000;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: ${receiptWidth === '58mm' ? '10.5px' : '12px'};
+        line-height: 1.45;
+        width: ${widthMm};
+      }
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: inherit;
+      }
+    </style>
+  </head>
+  <body><pre>${safeText}</pre></body>
+</html>`);
+        doc.close();
+
+        frame.contentWindow.focus();
+        setTimeout(() => {
+          frame.contentWindow.print();
+          setTimeout(() => frame.remove(), 1000);
+        }, 120);
+      };
+
+      document.getElementById('openAddProdBtn').onclick = () => {
+        document.getElementById('addProdBackdrop').style.display = 'grid';
+      };
+
+      document.getElementById('addProdForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (!navigator.onLine) {
+          showBanner('503 Service Unavailable — Cannot create product while offline.', true);
+          return;
+        }
+        const price = parseFloat(document.getElementById('newProdPrice').value) || 0;
+        state.products.unshift({
+          id: Date.now(),
+          name: document.getElementById('newProdName').value.trim(),
+          sku: document.getElementById('newProdSku').value.trim().toUpperCase(),
+          cat: 'General',
+          price,
+          cost: +(price * 0.58).toFixed(2),
+          stock: parseInt(document.getElementById('newProdStock').value, 10) || 10,
+        });
+        saveState();
+        document.getElementById('addProdBackdrop').style.display = 'none';
+        e.target.reset();
+        renderAll();
+        showBanner('Product added to CloudPOS catalog.', false);
+      };
+
+      document.getElementById('addCustomerForm').onsubmit = (e) => {
+        e.preventDefault();
+        state.customers.push({
+          id: Date.now(),
+          name: document.getElementById('custName').value.trim(),
+          phone: document.getElementById('custPhone').value.trim(),
+          points: 0,
+        });
+        saveState();
+        e.target.reset();
+        renderAll();
+        showBanner('Customer saved to loyalty directory.', false);
+      };
+
+      document.getElementById('exportCsvBtn').onclick = () => {
+        const csv = [
+          'Name,SKU,Category,Price,Stock',
+          ...state.products.map((p) => `"${p.name}",${p.sku},${p.cat},${p.price},${p.stock}`),
+        ].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'cloudpos-inventory.csv';
+        a.click();
+      };
+
+      document.getElementById('profileForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (!navigator.onLine) {
+          showBanner('503 Service Unavailable — Cannot update profile while offline.', true);
+          return;
+        }
+        const newName = document.getElementById('profName').value.trim();
+        const newPass = document.getElementById('profPass').value.trim();
+        if (!newName) return;
+        const initials =
+          newName
+            .split(/\s+/)
+            .map((w) => w[0] || '')
+            .join('')
+            .toUpperCase()
+            .slice(0, 2) || 'ST';
+        currentUser.name = newName;
+        currentUser.initials = initials;
+        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
+
+        const staffRec = state.staff.find((u) => u.email.toLowerCase() === currentUser.email.toLowerCase());
+        if (staffRec) {
+          staffRec.name = newName;
+          staffRec.initials = initials;
+          if (newPass) staffRec.password = newPass;
+          saveState();
+        }
+        document.getElementById('userAvatar').textContent = currentUser.initials;
+        document.getElementById('userNameLabel').textContent = currentUser.name;
+        document.getElementById('profPass').value = '';
+        renderStaff();
+        showBanner('Profile updated successfully.', false);
+      };
+
+      document.getElementById('addStaffForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (!navigator.onLine) {
+          showBanner('503 Service Unavailable — Cannot create staff accounts while offline.', true);
+          return;
+        }
+        const name = document.getElementById('staffName').value.trim();
+        const email = document.getElementById('staffEmail').value.trim().toLowerCase();
+        const password = document.getElementById('staffPassword').value.trim() || 'demo1234';
+        const role = document.getElementById('staffRole').value;
+        if (state.staff.some((u) => u.email.toLowerCase() === email)) {
+          showBanner('A staff account with that email already exists.', true);
+          return;
+        }
+        const initials = name
+          .split(/\s+/)
+          .map((w) => w[0] || '')
+          .join('')
+          .toUpperCase()
+          .slice(0, 2) || 'ST';
+        state.staff.push({ id: Date.now(), name, email, password, role, initials });
+        saveState();
+        e.target.reset();
+        document.getElementById('staffPassword').value = 'demo1234';
+        renderStaff();
+        showBanner(`Added ${name} (${role === 'manager' ? 'Manager / Owner' : 'Cashier'}). They can now sign in!`, false);
+      };
+
+      document.getElementById('saveSettingsBtn').onclick = () => {
+        if (!navigator.onLine) {
+          showBanner('503 Service Unavailable — Cannot save settings while offline.', true);
+          return;
+        }
+        state.shopName = document.getElementById('setShopName').value.trim() || 'HapiStore Main';
+        state.taxRate = parseFloat(document.getElementById('setTaxRate').value) || 0;
+        saveState();
+        renderAll();
+        showBanner('Shop settings saved to cloud.', false);
+      };
+
+      // Restore active session on page refresh
+      try {
+        const savedUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+        if (savedUser && savedUser.role) {
+          enterApp(savedUser);
+        }
+      } catch {
+        localStorage.removeItem(USER_KEY);
+      }
+    </script>
+  </body>
+</html>
