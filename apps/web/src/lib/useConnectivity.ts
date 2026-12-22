@@ -3,7 +3,7 @@ import type { ConnectionStatus } from '@pos/shared';
 
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ??
-  'http://localhost:3001';
+  (import.meta.env.PROD ? '' : 'http://localhost:3001');
 
 const PING_INTERVAL_MS = 15_000;
 const PING_TIMEOUT_MS = 3_000;

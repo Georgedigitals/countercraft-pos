@@ -1,0 +1,19 @@
+{
+  "installCommand": "npm install",
+  "buildCommand": "npm --workspace=@pos/shared run build && npm --workspace=@pos/web run build",
+  "outputDirectory": "apps/web/dist",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://countercraft-pos.onrender.com/api/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://countercraft-pos.onrender.com/health"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
