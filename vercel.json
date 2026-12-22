@@ -1,4 +1,6 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "installCommand": "npm install",
   "buildCommand": "npm --workspace=@pos/shared run build && npm --workspace=@pos/web run build",
   "outputDirectory": "apps/web/dist",
