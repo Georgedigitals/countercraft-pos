@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Barcode, CreditCard, PauseCircle, PlayCircle, ShoppingBag, Tag } from 'lucide-react';
 import {
+  calculateLineGrossFromMilli,
   calculateSaleTotals,
   formatMoney,
   formatQuantity,
+  getCurrencyConfig,
   hasPermission,
   parseMajorToMinor,
   parseQuantityToMilli,
@@ -157,9 +159,11 @@ export function SellPage() {
   const [weightInput, setWeightInput] = useState('0.500');
   const [editingLine, setEditingLine] = useState<CartEntry | null>(null);
   const [lineDiscInput, setLineDiscInput] = useState('0.00');
+  const [lineDiscError, setLineDiscError] = useState<string | null>(null);
   const [lineNoteInput, setLineNoteInput] = useState('');
   const [discountModalOpen, setDiscountModalOpen] = useState(false);
   const [saleDiscInput, setSaleDiscInput] = useState('0.00');
+  const [saleDiscError, setSaleDiscError] = useState<string | null>(null);
 
   // Checkout & Receipt
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -310,8 +314,39 @@ export function SellPage() {
     });
   }, [products, search, selectedCategoryId]);
 
+  const currencyMinorUnits = getCurrencyConfig(currency).minorUnits;
+  const currencyDivisor = 10 ** currencyMinorUnits;
+
+  const getLineSubtotalMinor = useCallback((entry: CartEntry): number => {
+    if (entry.quantityMilli !== undefined) {
+      return calculateLineGrossFromMilli(entry.unitPriceMinor, entry.quantityMilli);
+    }
+    return entry.unitPriceMinor * entry.quantity;
+  }, []);
+
+  const formatMinorForInput = useCallback(
+    (minor: number): string => (minor / currencyDivisor).toFixed(currencyMinorUnits),
+    [currencyDivisor, currencyMinorUnits],
+  );
+
+  const clampedCart = useMemo(
+    () =>
+      cart.map((c) => {
+        const maxDisc = getLineSubtotalMinor(c);
+        return c.lineDiscountMinor > maxDisc ? { ...c, lineDiscountMinor: maxDisc } : c;
+      }),
+    [cart, getLineSubtotalMinor],
+  );
+
+  const maxSaleDiscountMinor = useMemo(
+    () => clampedCart.reduce((acc, c) => acc + (getLineSubtotalMinor(c) - c.lineDiscountMinor), 0),
+    [clampedCart, getLineSubtotalMinor],
+  );
+
+  const effectiveSaleDiscountMinor = Math.min(Math.max(0, saleDiscountMinor), maxSaleDiscountMinor);
+
   const totals = useMemo(() => {
-    if (cart.length === 0 || !activeShop) {
+    if (clampedCart.length === 0 || !activeShop) {
       return {
         netSubtotalMinor: 0,
         taxTotalMinor: 0,
@@ -322,7 +357,7 @@ export function SellPage() {
     }
     try {
       return calculateSaleTotals({
-        lines: cart.map((c) => ({
+        lines: clampedCart.map((c) => ({
           unitPriceMinor: c.unitPriceMinor,
           quantity: c.quantity,
           quantityMilli: c.quantityMilli,
@@ -331,7 +366,7 @@ export function SellPage() {
             ? (c.product.taxRateBps ?? activeShop.defaultTaxRateBps)
             : activeShop.defaultTaxRateBps,
         })),
-        saleDiscountMinor,
+        saleDiscountMinor: effectiveSaleDiscountMinor,
         taxMode: activeShop.taxMode,
         defaultTaxRateBps: activeShop.defaultTaxRateBps,
       });
@@ -344,7 +379,7 @@ export function SellPage() {
         grandTotalMinor: 0,
       };
     }
-  }, [cart, saleDiscountMinor, activeShop]);
+  }, [clampedCart, effectiveSaleDiscountMinor, activeShop]);
 
   const itemCount = useMemo(() => cart.reduce((acc, c) => acc + c.quantity, 0), [cart]);
 
@@ -407,7 +442,7 @@ export function SellPage() {
         deviceCode: registeredDevice?.deviceCode ?? 'POS',
         shiftId: activeShiftId,
         customerId: selectedCustomerId || null,
-        items: cart.map((c) => ({
+        items: clampedCart.map((c) => ({
           product: c.product,
           variantLabel: c.variantLabel,
           unitPriceMinor: c.unitPriceMinor,
@@ -416,7 +451,7 @@ export function SellPage() {
           lineDiscountMinor: c.lineDiscountMinor,
           note: c.note || null,
         })),
-        saleDiscountMinor,
+        saleDiscountMinor: effectiveSaleDiscountMinor,
         payments: payments.map((p) => ({
           id: p.id,
           method: p.method,
@@ -478,7 +513,14 @@ export function SellPage() {
             }
             onQuantityChange={(next) =>
               setCart((prev) =>
-                prev.map((c) => (c.key === entry.key ? { ...c, quantity: next } : c)),
+                prev.map((c) => {
+                  if (c.key !== entry.key) return c;
+                  const updated = { ...c, quantity: next };
+                  const maxDisc = getLineSubtotalMinor(updated);
+                  return c.lineDiscountMinor > maxDisc
+                    ? { ...updated, lineDiscountMinor: maxDisc }
+                    : updated;
+                }),
               )
             }
             onRemove={() => setCart((prev) => prev.filter((c) => c.key !== entry.key))}
@@ -488,8 +530,10 @@ export function SellPage() {
               variant="ghost"
               onClick={() => {
                 setEditingLine(entry);
-                setLineDiscInput((entry.lineDiscountMinor / 100).toFixed(2));
+                setLineDiscInput(formatMinorForInput(entry.lineDiscountMinor));
+                setLineDiscError(null);
                 setLineNoteInput(entry.note);
+                setError(null);
               }}
               style={{ minHeight: '2.25rem', fontSize: 'var(--text-xs)' }}
             >
@@ -527,10 +571,12 @@ export function SellPage() {
             </span>
           </div>
         )}
-        {saleDiscountMinor > 0 && (
+        {effectiveSaleDiscountMinor > 0 && (
           <div className="sell-summary-line">
             <span>Whole-Sale Discount</span>
-            <span className="tabular-nums">-{formatMoney(saleDiscountMinor, currency)}</span>
+            <span className="tabular-nums">
+              -{formatMoney(effectiveSaleDiscountMinor, currency)}
+            </span>
           </div>
         )}
         <div className="sell-summary-line">
@@ -549,8 +595,10 @@ export function SellPage() {
             variant="secondary"
             leftIcon={<Tag size={16} />}
             onClick={() => {
-              setSaleDiscInput((saleDiscountMinor / 100).toFixed(2));
+              setSaleDiscInput(formatMinorForInput(effectiveSaleDiscountMinor));
+              setSaleDiscError(null);
               setDiscountModalOpen(true);
+              setError(null);
             }}
           >
             Discount
@@ -826,19 +874,32 @@ export function SellPage() {
               onClick={() => {
                 if (!editingLine) return;
                 try {
+                  const maxDisc = getLineSubtotalMinor(editingLine);
                   const discMinor = lineDiscInput.trim()
                     ? parseMajorToMinor(lineDiscInput, currency)
                     : 0;
+                  if (discMinor < 0) {
+                    setLineDiscError('Line discount cannot be negative.');
+                    return;
+                  }
+                  if (discMinor > maxDisc) {
+                    setLineDiscError(
+                      `Line discount cannot exceed this item's subtotal (${formatMoney(maxDisc, currency)}).`,
+                    );
+                    return;
+                  }
                   setCart((prev) =>
                     prev.map((c) =>
                       c.key === editingLine.key
-                        ? { ...c, lineDiscountMinor: Math.max(0, discMinor), note: lineNoteInput }
+                        ? { ...c, lineDiscountMinor: discMinor, note: lineNoteInput }
                         : c,
                     ),
                   );
+                  setLineDiscError(null);
+                  setError(null);
                   setEditingLine(null);
                 } catch {
-                  setError('Invalid discount amount');
+                  setLineDiscError('Enter a valid non-negative discount amount.');
                 }
               }}
             >
@@ -853,7 +914,16 @@ export function SellPage() {
             inputMode="decimal"
             tabular
             value={lineDiscInput}
-            onChange={(e) => setLineDiscInput(e.target.value)}
+            onChange={(e) => {
+              setLineDiscInput(e.target.value);
+              if (lineDiscError) setLineDiscError(null);
+            }}
+            error={lineDiscError ?? undefined}
+            helperText={
+              editingLine
+                ? `Item subtotal: ${formatMoney(getLineSubtotalMinor(editingLine), currency)} (max allowed discount).`
+                : undefined
+            }
           />
           <Input
             label="Line Note (Optional)"
@@ -881,10 +951,22 @@ export function SellPage() {
                   const minor = saleDiscInput.trim()
                     ? parseMajorToMinor(saleDiscInput, currency)
                     : 0;
-                  setSaleDiscountMinor(Math.max(0, minor));
+                  if (minor < 0) {
+                    setSaleDiscError('Whole-sale discount cannot be negative.');
+                    return;
+                  }
+                  if (minor > maxSaleDiscountMinor) {
+                    setSaleDiscError(
+                      `Whole-sale discount cannot exceed remaining subtotal (${formatMoney(maxSaleDiscountMinor, currency)}).`,
+                    );
+                    return;
+                  }
+                  setSaleDiscountMinor(minor);
+                  setSaleDiscError(null);
+                  setError(null);
                   setDiscountModalOpen(false);
                 } catch {
-                  setError('Invalid discount amount');
+                  setSaleDiscError('Enter a valid non-negative discount amount.');
                 }
               }}
             >
@@ -899,7 +981,12 @@ export function SellPage() {
             inputMode="decimal"
             tabular
             value={saleDiscInput}
-            onChange={(e) => setSaleDiscInput(e.target.value)}
+            onChange={(e) => {
+              setSaleDiscInput(e.target.value);
+              if (saleDiscError) setSaleDiscError(null);
+            }}
+            error={saleDiscError ?? undefined}
+            helperText={`Max allowed discount: ${formatMoney(maxSaleDiscountMinor, currency)}.`}
           />
           <Input
             label="Sale Note (Optional)"

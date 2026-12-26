@@ -15,6 +15,13 @@ export const organisations = pgTable('organisations', {
   id: uuid('id').primaryKey(),
   name: text('name').notNull(),
   status: text('status').notNull().default('active'),
+  plan: text('plan').notNull().default('business'),
+  subscriptionStatus: text('subscription_status').notNull().default('active'), // 'trial' | 'active' | 'expired'
+  trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
+  currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+  paystackCustomerCode: text('paystack_customer_code'),
+  paystackSubscriptionCode: text('paystack_subscription_code'),
+  maxShops: integer('max_shops').notNull().default(999),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -568,7 +575,30 @@ export const purchaseOrderItems = pgTable(
   (table) => [index('purchase_order_items_po_idx').on(table.poId)],
 );
 
+export const billingPayments = pgTable(
+  'billing_payments',
+  {
+    id: uuid('id').primaryKey(),
+    organisationId: uuid('organisation_id')
+      .notNull()
+      .references(() => organisations.id),
+    reference: text('reference').notNull(),
+    plan: text('plan').notNull(),
+    amountKobo: integer('amount_kobo').notNull(),
+    currency: text('currency').notNull().default('NGN'),
+    status: text('status').notNull().default('pending'), // 'pending' | 'success' | 'failed'
+    channel: text('channel'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('billing_payments_reference_unique_idx').on(table.reference),
+    index('billing_payments_org_idx').on(table.organisationId, table.createdAt),
+  ],
+);
+
 export type OrganisationRow = typeof organisations.$inferSelect;
+export type BillingPaymentRow = typeof billingPayments.$inferSelect;
 export type ShopRow = typeof shops.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type DeviceRow = typeof devices.$inferSelect;

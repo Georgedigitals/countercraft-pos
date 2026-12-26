@@ -21,6 +21,7 @@ import { registerCustomerRoutes } from './routes/customers.js';
 import { registerReportRoutes } from './routes/reports.js';
 import { registerSafetyRoutes } from './routes/safety.js';
 import { registerPurchasingRoutes } from './routes/purchasing.js';
+import { registerBillingRoutes } from './routes/billing.js';
 
 export function buildServer(env: ServerEnv, db: AppDb): FastifyInstance {
   const app = Fastify({
@@ -109,6 +110,7 @@ export function buildServer(env: ServerEnv, db: AppDb): FastifyInstance {
   registerReportRoutes(app, db, guards);
   registerSafetyRoutes(app, db, guards);
   registerPurchasingRoutes(app, db, guards);
+  registerBillingRoutes(app, db, env, guards);
 
   return app;
 }

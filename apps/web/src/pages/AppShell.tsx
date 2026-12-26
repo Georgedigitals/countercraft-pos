@@ -4,6 +4,7 @@ import {
   Boxes,
   Clock,
   Contact,
+  CreditCard,
   LayoutDashboard,
   LogOut,
   Package,
@@ -35,6 +36,7 @@ import { ReportsPage } from './ReportsPage';
 import { CustomersPage } from './CustomersPage';
 import { AuditSafetyPage } from './AuditSafetyPage';
 import { PurchasingPage } from './PurchasingPage';
+import { BillingPage } from './BillingPage';
 import { useStoragePersistence } from '../lib/useStoragePersistence';
 import { usePwaUpdate } from '../lib/usePwaUpdate';
 import { posDb } from '../db/posDb';
@@ -54,13 +56,15 @@ type TabId =
   | 'audit'
   | 'settings'
   | 'staff'
-  | 'devices';
+  | 'devices'
+  | 'billing';
 
 export function AppShell({ onOpenStyleGuide }: { onOpenStyleGuide: () => void }) {
   const {
     user,
     shops,
     activeShop,
+    billing,
     accessToken,
     connectionStatus,
     isReachable,
@@ -79,7 +83,11 @@ export function AppShell({ onOpenStyleGuide }: { onOpenStyleGuide: () => void })
   const canManageDevices = user ? hasPermission(user.role, 'devices:manage') : false;
   const canManageShops = user ? hasPermission(user.role, 'shops:manage') : false;
 
-  const [tab, setTab] = useState<TabId>(() => (canViewReports ? 'dashboard' : 'sell'));
+  const [tab, setTab] = useState<TabId>(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('reference') || params.get('trxref')) return 'billing';
+    return canViewReports ? 'dashboard' : 'sell';
+  });
   const storageHealth = useStoragePersistence();
   const { updateAvailable, applyUpdate } = usePwaUpdate();
 
@@ -134,7 +142,18 @@ export function AppShell({ onOpenStyleGuide }: { onOpenStyleGuide: () => void })
     ...(canManageSettings ? [{ id: 'settings' as const, label: 'Settings', icon: Settings }] : []),
     ...(canManageStaff ? [{ id: 'staff' as const, label: 'Staff', icon: Users }] : []),
     ...(canManageDevices ? [{ id: 'devices' as const, label: 'Devices', icon: Tablet }] : []),
+    ...(user.role === 'owner'
+      ? [{ id: 'billing' as const, label: 'Billing', icon: CreditCard }]
+      : []),
   ];
+
+  const isTrialExpired = billing?.subscriptionStatus === 'expired';
+  const showTrialReminder =
+    billing?.subscriptionStatus === 'trial' &&
+    billing.daysRemaining !== null &&
+    billing.daysRemaining <= 7;
+  const expiredAllowedTab =
+    tab === 'billing' || tab === 'reports' || tab === 'catalogue' || tab === 'sync';
 
   async function handleCreateShop(e: FormEvent) {
     e.preventDefault();
@@ -253,22 +272,63 @@ export function AppShell({ onOpenStyleGuide }: { onOpenStyleGuide: () => void })
               description={storageHealth.lowStorageWarning}
             />
           )}
-          {tab === 'dashboard' && canViewReports && (
-            <DashboardPage onNavigate={(next) => setTab(next)} />
+          {showTrialReminder && user.role === 'owner' && tab !== 'billing' && (
+            <Toast
+              tone="warning"
+              title={`Free trial ends in ${billing!.daysRemaining} day(s)`}
+              description="Upgrade with Paystack in Billing to keep your store running without interruption."
+              onDismiss={() => setTab('billing')}
+            />
           )}
-          {tab === 'sell' && <SellPage />}
-          {tab === 'shift' && <ShiftPage />}
-          {tab === 'sync' && <SyncPage />}
-          {tab === 'reports' && canViewReports && <ReportsPage />}
-          {tab === 'customers' && <CustomersPage />}
-          {tab === 'audit' && canViewReports && <AuditSafetyPage />}
+          {isTrialExpired && !expiredAllowedTab ? (
+            <div className="app-card" style={{ maxWidth: '38rem', margin: 'var(--space-6) auto' }}>
+              <StatusBadge tone="danger" label="21-DAY FREE TRIAL ENDED" />
+              <h2 className="font-display" style={{ fontSize: 'var(--text-2xl)', margin: 0 }}>
+                Subscribe to unlock your store
+              </h2>
+              <p className="app-page-sub" style={{ margin: 0 }}>
+                Your sales history, products, and reports are completely safe — nothing was deleted.
+                Choose a plan and pay securely with Paystack to continue ringing up sales, or open
+                Reports to export your CSV anytime.
+              </p>
+              <div className="app-actions-row">
+                {user.role === 'owner' && (
+                  <Button
+                    variant="brand"
+                    leftIcon={<CreditCard size={16} />}
+                    onClick={() => setTab('billing')}
+                  >
+                    Open Billing &amp; Paystack
+                  </Button>
+                )}
+                {canViewReports && (
+                  <Button variant="secondary" onClick={() => setTab('reports')}>
+                    Export Reports (CSV)
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              {tab === 'dashboard' && canViewReports && (
+                <DashboardPage onNavigate={(next) => setTab(next)} />
+              )}
+              {tab === 'sell' && <SellPage />}
+              {tab === 'shift' && <ShiftPage />}
+              {tab === 'sync' && <SyncPage />}
+              {tab === 'reports' && canViewReports && <ReportsPage />}
+              {tab === 'customers' && <CustomersPage />}
+              {tab === 'audit' && canViewReports && <AuditSafetyPage />}
 
-          {tab === 'catalogue' && <CataloguePage />}
-          {tab === 'inventory' && canManageStock && <InventoryPage />}
-          {tab === 'purchasing' && canManageStock && <PurchasingPage />}
-          {tab === 'settings' && canManageSettings && <ShopSettingsPage />}
-          {tab === 'staff' && canManageStaff && <StaffPage />}
-          {tab === 'devices' && canManageDevices && <DevicesPage />}
+              {tab === 'catalogue' && <CataloguePage />}
+              {tab === 'inventory' && canManageStock && <InventoryPage />}
+              {tab === 'purchasing' && canManageStock && <PurchasingPage />}
+              {tab === 'settings' && canManageSettings && <ShopSettingsPage />}
+              {tab === 'staff' && canManageStaff && <StaffPage />}
+              {tab === 'devices' && canManageDevices && <DevicesPage />}
+              {tab === 'billing' && user.role === 'owner' && <BillingPage />}
+            </>
+          )}
         </main>
       </div>
 

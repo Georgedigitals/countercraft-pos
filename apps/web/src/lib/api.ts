@@ -1,6 +1,8 @@
 import type {
   AuditLogEntryDto,
   AuthSessionResponse,
+  BillingStatusDto,
+  BillingStatusResponse,
   CategoryDto,
   CsvParseResult,
   CustomerDto,
@@ -136,6 +138,8 @@ export const api = {
   bootstrapStatus: () => apiFetch<{ initialized: boolean }>('/api/auth/bootstrap-status'),
   setup: (body: Record<string, unknown>) =>
     apiFetch<AuthSessionResponse>('/api/auth/setup', { method: 'POST', body }),
+  registerTrial: (body: Record<string, unknown>) =>
+    apiFetch<AuthSessionResponse>('/api/auth/register', { method: 'POST', body }),
   login: (body: { email: string; password: string }) =>
     apiFetch<AuthSessionResponse>('/api/auth/login', { method: 'POST', body }),
   pinLogin: (body: { deviceId: string; deviceSecret: string; pin: string }) =>
@@ -151,6 +155,19 @@ export const api = {
   offlineCacheBundle: (deviceId: string, deviceSecret: string) =>
     apiFetch<OfflineCacheBundleDto>('/api/auth/offline-cache-bundle', {
       headers: { 'x-device-id': deviceId, 'x-device-secret': deviceSecret },
+    }),
+  getBillingStatus: (token: string) =>
+    apiFetch<BillingStatusResponse>('/api/billing/status', { token }),
+  initializePaystack: (token: string, body: { plan: string; callbackUrl?: string }) =>
+    apiFetch<{ authorizationUrl: string; accessCode: string; reference: string }>(
+      '/api/billing/paystack/initialize',
+      { method: 'POST', token, body },
+    ),
+  verifyPaystack: (token: string, reference: string) =>
+    apiFetch<{ verified: boolean; billing?: BillingStatusDto }>('/api/billing/paystack/verify', {
+      method: 'POST',
+      token,
+      body: { reference },
     }),
   createShop: (token: string, body: Record<string, unknown>) =>
     apiFetch<{ shop: ShopSettingsDto }>('/api/shops', { method: 'POST', token, body }),

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ROLES, type Permission, type Role } from './permissions.js';
 import { currencyCodeSchema, taxModeSchema, uuidSchema } from './schemas.js';
+import type { BillingStatusDto } from './billing-schemas.js';
 
 export const roleSchema = z.enum(ROLES);
 export const recordStatusSchema = z.enum(['active', 'inactive']);
@@ -164,6 +165,7 @@ export interface AuthSessionResponse {
   expiresInSeconds: number;
   user: AuthUserDto;
   shops: ShopSettingsDto[];
+  billing?: BillingStatusDto;
 }
 
 export interface StaffMemberDto {

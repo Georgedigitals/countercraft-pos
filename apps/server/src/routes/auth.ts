@@ -5,10 +5,13 @@ import {
   emailLoginRequestSchema,
   pinLoginRequestSchema,
   refreshTokenRequestSchema,
+  registerTrialRequestSchema,
   setupRequestSchema,
+  TRIAL_DAYS,
   type AuthSessionResponse,
   type OfflineCacheBundleDto,
 } from '@pos/shared';
+import { computeBillingStatus } from './billing.js';
 import type { AppDb } from '../db/client.js';
 import { devices, organisations, refreshTokens, shops, users, type UserRow } from '../db/schema.js';
 import type { ServerEnv } from '../env.js';
@@ -79,6 +82,12 @@ export function registerAuthRoutes(
           ? await db.select().from(shops).where(eq(shops.id, user.shopId))
           : [];
 
+    const [org] = await db
+      .select()
+      .from(organisations)
+      .where(eq(organisations.id, user.organisationId))
+      .limit(1);
+
     if (reply) {
       setRefreshCookie(reply, rawRefresh);
     }
@@ -89,6 +98,7 @@ export function registerAuthRoutes(
       expiresInSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
       user: toAuthUserDto(user),
       shops: accessibleShops.map(toShopDto),
+      ...(org ? { billing: computeBillingStatus(org, env.PAYSTACK_SECRET_KEY) } : {}),
     };
   }
 
@@ -146,6 +156,83 @@ export function registerAuthRoutes(
     if (!owner) {
       return reply.code(500).send({ error: 'Failed to create owner account' });
     }
+
+    return reply.code(201).send(await issueSession(owner, null, reply));
+  });
+
+  // Self-serve multi-tenant SaaS signup — starts an isolated 21-day free trial
+  app.post('/api/auth/register', async (request, reply) => {
+    const parsed = registerTrialRequestSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'Validation failed', details: parsed.error.flatten() });
+    }
+
+    const data = parsed.data;
+    const normalizedEmail = data.ownerEmail.toLowerCase();
+    const existingEmail = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, normalizedEmail))
+      .limit(1);
+
+    if (existingEmail.length > 0) {
+      return reply
+        .code(409)
+        .send({ error: 'An account with this email already exists. Please sign in instead.' });
+    }
+
+    const orgId = randomUUID();
+    const shopId = randomUUID();
+    const ownerId = randomUUID();
+    const trialEndsAt = new Date(Date.now() + TRIAL_DAYS * 86_400_000);
+
+    await db.insert(organisations).values({
+      id: orgId,
+      name: data.organisationName,
+      status: 'active',
+      plan: 'trial',
+      subscriptionStatus: 'trial',
+      trialEndsAt,
+      maxShops: 3, // Allow testing multi-branch Owner HQ during the 21-day trial
+    });
+
+    await db.insert(shops).values({
+      id: shopId,
+      organisationId: orgId,
+      name: data.shopName,
+      businessType: data.businessType,
+      brandName: data.brandName ?? data.shopName,
+      currency: data.currency,
+      status: 'active',
+    });
+
+    const [owner] = await db
+      .insert(users)
+      .values({
+        id: ownerId,
+        organisationId: orgId,
+        shopId,
+        role: 'owner',
+        fullName: data.ownerName,
+        email: normalizedEmail,
+        passwordHash: hashSecret(data.ownerPassword),
+        status: 'active',
+      })
+      .returning();
+
+    if (!owner) {
+      return reply.code(500).send({ error: 'Failed to create trial account' });
+    }
+
+    await recordAudit(db, {
+      organisationId: orgId,
+      shopId,
+      actorUserId: owner.id,
+      entityType: 'auth',
+      entityId: owner.id,
+      action: 'trial_registered',
+      newValue: `${TRIAL_DAYS}-day trial until ${trialEndsAt.toISOString()}`,
+    });
 
     return reply.code(201).send(await issueSession(owner, null, reply));
   });

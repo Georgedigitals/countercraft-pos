@@ -605,6 +605,9 @@ export function ShiftPage() {
         >
           <Input
             label="Refund Reason (Required)"
+            name="refund-reason"
+            autoComplete="off"
+            placeholder="e.g. Wrong item rung up, damaged product"
             value={refundReason}
             onChange={(e) => setRefundReason(e.target.value)}
             minLength={3}
@@ -621,7 +624,9 @@ export function ShiftPage() {
           {!canRefundDirectly && (
             <Input
               label="Manager PIN Override (4–6 digits)"
+              name="manager-pin-override"
               type="password"
+              autoComplete="new-password"
               inputMode="numeric"
               tabular
               value={managerPin}

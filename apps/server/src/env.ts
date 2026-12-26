@@ -12,6 +12,9 @@ const envSchema = z.object({
     .default('dev-only-change-me-to-a-64-char-random-secret-in-production-0001'),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  PAYSTACK_SECRET_KEY: z.string().default(''),
+  PAYSTACK_PUBLIC_KEY: z.string().default(''),
+  APP_PUBLIC_URL: z.string().default(''),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;

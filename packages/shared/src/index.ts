@@ -14,3 +14,4 @@ export * from './reports-schemas.js';
 export * from './wave-c-schemas.js';
 export * from './escpos.js';
 export * from './barcode.js';
+export * from './billing-schemas.js';

@@ -469,4 +469,36 @@ export const MIGRATIONS: readonly Migration[] = [
         ON purchase_order_items (po_id);
     `,
   },
+  {
+    id: '0009_saas_trial_paystack_billing',
+    sql: `
+      ALTER TABLE organisations
+        ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'business',
+        ADD COLUMN IF NOT EXISTS subscription_status TEXT NOT NULL DEFAULT 'active',
+        ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS paystack_customer_code TEXT,
+        ADD COLUMN IF NOT EXISTS paystack_subscription_code TEXT,
+        ADD COLUMN IF NOT EXISTS max_shops INTEGER NOT NULL DEFAULT 999;
+
+      CREATE TABLE IF NOT EXISTS billing_payments (
+        id UUID PRIMARY KEY,
+        organisation_id UUID NOT NULL REFERENCES organisations(id),
+        reference TEXT NOT NULL,
+        plan TEXT NOT NULL,
+        amount_kobo INTEGER NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'NGN',
+        status TEXT NOT NULL DEFAULT 'pending',
+        channel TEXT,
+        paid_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      CREATE UNIQUE INDEX IF NOT EXISTS billing_payments_reference_unique_idx
+        ON billing_payments (reference);
+
+      CREATE INDEX IF NOT EXISTS billing_payments_org_idx
+        ON billing_payments (organisation_id, created_at);
+    `,
+  },
 ];

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Building2, Lock, ShieldCheck, Store, WifiOff } from 'lucide-react';
+import { Building2, Lock, ShieldCheck, Sparkles, Store, WifiOff } from 'lucide-react';
 import { SUPPORTED_CURRENCIES, type CurrencyCode } from '@pos/shared';
 import {
   Button,
@@ -21,19 +21,22 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
     connectionStatus,
     registeredDevice,
     setup,
+    registerTrial,
     loginWithEmail,
     loginWithPin,
   } = useAuth();
 
-  const [mode, setMode] = useState<'email' | 'pin'>(() => (registeredDevice ? 'pin' : 'email'));
+  const [mode, setMode] = useState<'email' | 'pin' | 'trial'>(() =>
+    registeredDevice ? 'pin' : 'email',
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Setup state
+  // Setup / Trial signup state
   const [organisationName, setOrganisationName] = useState('');
   const [shopName, setShopName] = useState('');
   const [businessType, setBusinessType] = useState('General Retail');
-  const [currency, setCurrency] = useState<CurrencyCode>('USD');
+  const [currency, setCurrency] = useState<CurrencyCode>('NGN');
   const [ownerName, setOwnerName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerPassword, setOwnerPassword] = useState('');
@@ -50,7 +53,8 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
     setError(null);
     setSubmitting(true);
     try {
-      await setup({
+      const fn = initialized ? registerTrial : setup;
+      await fn({
         organisationName,
         shopName,
         businessType,
@@ -61,7 +65,7 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
         ownerPassword,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Setup failed');
+      setError(err instanceof Error ? err.message : initialized ? 'Signup failed' : 'Setup failed');
     } finally {
       setSubmitting(false);
     }
@@ -209,12 +213,18 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
           <div className="auth-card__header">
             <div>
               <h2 className="font-display" style={{ fontSize: 'var(--text-2xl)', margin: 0 }}>
-                {initialized ? 'Welcome back' : 'Initial Shop Setup'}
+                {!initialized
+                  ? 'Initial Shop Setup'
+                  : mode === 'trial'
+                    ? 'Start 21-day free trial'
+                    : 'Welcome back'}
               </h2>
               <p className="app-page-sub" style={{ marginTop: 'var(--space-1)' }}>
-                {initialized
-                  ? 'Sign in to your CounterCraft register or Owner HQ'
-                  : 'Create your organisation, first shop, and owner account'}
+                {!initialized
+                  ? 'Create your organisation, first shop, and owner account'
+                  : mode === 'trial'
+                    ? 'Create your own isolated POS store — no card required'
+                    : 'Sign in to your CounterCraft register or Owner HQ'}
               </p>
             </div>
             <StatusBadge connectionStatus={connectionStatus} />
@@ -229,13 +239,20 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
           />
         )}
 
-        {!initialized ? (
+        {!initialized || mode === 'trial' ? (
           <form
             onSubmit={handleSetup}
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
           >
+            {connectionStatus === 'offline' && (
+              <Toast
+                tone="warning"
+                title="Offline"
+                description="Creating a new store requires an internet connection."
+              />
+            )}
             <Input
-              label="Organisation Name"
+              label="Business / Organisation Name"
               value={organisationName}
               onChange={(e) => setOrganisationName(e.target.value)}
               placeholder="e.g. Harbour Retail Group"
@@ -248,22 +265,24 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
               placeholder="e.g. Main Street Store"
               required
             />
-            <Input
-              label="Business Type"
-              value={businessType}
-              onChange={(e) => setBusinessType(e.target.value)}
-              placeholder="e.g. Grocery, Pharmacy, Boutique, Hardware"
-              required
-            />
-            <Select
-              label="Shop Currency"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              options={SUPPORTED_CURRENCIES.map((c) => ({
-                value: c.code,
-                label: `${c.code} (${c.symbol}) — ${c.name}`,
-              }))}
-            />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+              <Input
+                label="Business Type"
+                value={businessType}
+                onChange={(e) => setBusinessType(e.target.value)}
+                placeholder="e.g. Supermarket"
+                required
+              />
+              <Select
+                label="Currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                options={SUPPORTED_CURRENCIES.map((c) => ({
+                  value: c.code,
+                  label: `${c.code} (${c.symbol})`,
+                }))}
+              />
+            </div>
             <Input
               label="Owner Full Name"
               value={ownerName}
@@ -286,9 +305,29 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
               minLength={8}
               required
             />
-            <Button type="submit" variant="accent" size="lg" fullWidth loading={submitting}>
-              Create Shop &amp; Continue
+            <Button
+              type="submit"
+              variant="accent"
+              size="lg"
+              fullWidth
+              loading={submitting}
+              leftIcon={<Sparkles size={18} />}
+            >
+              {initialized ? 'Launch My 21-Day Free Trial' : 'Create Shop & Continue'}
             </Button>
+            {initialized && (
+              <Button
+                type="button"
+                variant="ghost"
+                fullWidth
+                onClick={() => {
+                  setMode('email');
+                  setError(null);
+                }}
+              >
+                Already have a store? Sign in
+              </Button>
+            )}
           </form>
         ) : (
           <>
@@ -356,6 +395,18 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
                   leftIcon={<Lock size={18} />}
                 >
                   Sign In
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  fullWidth
+                  leftIcon={<Sparkles size={16} />}
+                  onClick={() => {
+                    setMode('trial');
+                    setError(null);
+                  }}
+                >
+                  New store? Start 21-Day Free Trial
                 </Button>
               </form>
             ) : !registeredDevice ? (

@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { createShopRequestSchema, updateShopSettingsRequestSchema } from '@pos/shared';
 import type { AppDb } from '../db/client.js';
-import { shops } from '../db/schema.js';
+import { organisations, shops } from '../db/schema.js';
 import { toShopDto } from '../auth/mappers.js';
 import type { createAuthGuards } from '../auth/middleware.js';
 
@@ -34,6 +34,23 @@ export function registerShopRoutes(
           .send({ error: 'Validation failed', details: parsed.error.flatten() });
       }
       const data = parsed.data;
+      const [org] = await db
+        .select()
+        .from(organisations)
+        .where(eq(organisations.id, request.auth!.organisationId))
+        .limit(1);
+      if (org) {
+        const existingShops = await db
+          .select({ id: shops.id })
+          .from(shops)
+          .where(eq(shops.organisationId, org.id));
+        if (existingShops.length >= org.maxShops) {
+          return reply.code(403).send({
+            error: `Your current plan allows up to ${org.maxShops} shop branch(es). Upgrade in Billing to add more.`,
+          });
+        }
+      }
+
       const [created] = await db
         .insert(shops)
         .values({

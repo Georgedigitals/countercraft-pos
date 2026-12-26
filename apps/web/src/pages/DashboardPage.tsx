@@ -665,7 +665,7 @@ export function DashboardPage({
               <DataRow
                 key={tx.id}
                 title={tx.reference}
-                subtitle={`${tx.cashierName} · ${new Date(tx.createdAt).toLocaleString()}`}
+                subtitle={`${tx.kind === 'refund' ? 'Approved by ' : 'Cashier: '}${tx.cashierName} · ${new Date(tx.createdAt).toLocaleString()}`}
                 cells={[
                   {
                     label: 'Type',

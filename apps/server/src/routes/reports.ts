@@ -707,6 +707,31 @@ export function registerReportRoutes(
 
       const userMap = new Map(orgUsers.map((u) => [u.id, u.fullName]));
 
+      // Look up original receipt numbers for refunded sales so dashboard rows show clear references
+      const refundSaleIds = Array.from(
+        new Set(
+          [...todayRefunds, ...yesterdayRefunds]
+            .map((r) => r.originalSaleId)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      );
+      const origReceiptRows =
+        refundSaleIds.length > 0
+          ? await db
+              .select({ id: sales.id, receiptNumber: sales.receiptNumber })
+              .from(sales)
+              .where(inArray(sales.id, refundSaleIds))
+          : [];
+      const receiptMap = new Map(origReceiptRows.map((row) => [row.id, row.receiptNumber]));
+
+      const formatRefundLabel = (reason: string, origSaleId: string | null): string => {
+        const cleanReason = reason.trim();
+        const shortReason =
+          cleanReason.length > 28 ? `${cleanReason.slice(0, 27)}…` : cleanReason;
+        const origReceipt = origSaleId ? receiptMap.get(origSaleId) : undefined;
+        return origReceipt ? `REFUND · ${origReceipt} (${shortReason})` : `REFUND (${shortReason})`;
+      };
+
       const mapTx = (
         sList: typeof todaySales,
         rList: typeof todayRefunds,
@@ -723,7 +748,7 @@ export function registerReportRoutes(
           ...rList.map((r) => ({
             id: r.id,
             kind: 'refund' as const,
-            reference: `REFUND (${r.reason.slice(0, 24)})`,
+            reference: formatRefundLabel(r.reason, r.originalSaleId),
             cashierName: userMap.get(r.approvedByUserId) ?? 'Manager',
             amountMinor: -r.refundTotalMinor,
             createdAt: r.createdAt.toISOString(),

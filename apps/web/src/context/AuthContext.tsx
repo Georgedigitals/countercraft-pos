@@ -10,6 +10,7 @@ import {
 import {
   getPermissionsForRole,
   type AuthUserDto,
+  type BillingStatusDto,
   type ConnectionStatus,
   type ShopSettingsDto,
 } from '@pos/shared';
@@ -39,16 +40,20 @@ interface AuthContextValue {
   user: AuthUserDto | null;
   shops: ShopSettingsDto[];
   activeShop: ShopSettingsDto | null;
+  billing: BillingStatusDto | null;
   isOfflineSession: boolean;
   registeredDevice: LocalRegisteredDevice | null;
   setSyncOverride: (override: 'syncing' | 'sync_error' | null) => void;
   setActiveShopId: (shopId: string) => void;
   setup: (payload: Record<string, unknown>) => Promise<void>;
+  registerTrial: (payload: Record<string, unknown>) => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
   loginWithPin: (pin: string) => Promise<void>;
   logout: () => Promise<void>;
   updateLocalShop: (updated: ShopSettingsDto) => void;
   addLocalShop: (created: ShopSettingsDto) => void;
+  setBilling: (next: BillingStatusDto | null) => void;
+  refreshBilling: () => Promise<void>;
   setLocalRegisteredDevice: (device: LocalRegisteredDevice | null) => Promise<void>;
   syncOfflineCashierBundle: () => Promise<void>;
 }
@@ -67,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUserDto | null>(null);
   const [shops, setShops] = useState<ShopSettingsDto[]>([]);
   const [activeShopId, setActiveShopId] = useState<string | null>(null);
+  const [billing, setBilling] = useState<BillingStatusDto | null>(null);
   const [isOfflineSession, setIsOfflineSession] = useState(false);
   const [registeredDevice, setRegisteredDeviceState] = useState<LocalRegisteredDevice | null>(() =>
     loadRegisteredDevice(),
@@ -103,12 +109,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshToken: string;
       user: AuthUserDto;
       shops: ShopSettingsDto[];
+      billing?: BillingStatusDto;
     }) => {
       localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
       setAccessToken(session.accessToken);
       setUser(session.user);
       setShops(session.shops);
       setActiveShopId((prev) => prev ?? session.user.shopId ?? session.shops[0]?.id ?? null);
+      if (session.billing) {
+        setBilling(session.billing);
+      }
       setIsOfflineSession(false);
       setInitialized(true);
     },
@@ -190,6 +200,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applySession],
   );
 
+  const registerTrial = useCallback(
+    async (payload: Record<string, unknown>) => {
+      const session = await api.registerTrial(payload);
+      applySession(session);
+    },
+    [applySession],
+  );
+
+  const refreshBilling = useCallback(async () => {
+    if (!accessToken) return;
+    try {
+      const res = await api.getBillingStatus(accessToken);
+      setBilling(res.billing);
+    } catch {
+      // Ignore if offline
+    }
+  }, [accessToken]);
+
   const loginWithEmail = useCallback(
     async (email: string, password: string) => {
       const session = await api.login({ email, password });
@@ -263,6 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(null);
     setUser(null);
     setShops([]);
+    setBilling(null);
     setIsOfflineSession(false);
     if (savedRefresh) {
       try {
@@ -313,16 +342,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         shops,
         activeShop,
+        billing,
         isOfflineSession,
         registeredDevice,
         setSyncOverride,
         setActiveShopId,
         setup,
+        registerTrial,
         loginWithEmail,
         loginWithPin,
         logout,
         updateLocalShop,
         addLocalShop,
+        setBilling,
+        refreshBilling,
         setLocalRegisteredDevice,
         syncOfflineCashierBundle,
       }}
