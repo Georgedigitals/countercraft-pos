@@ -49,11 +49,29 @@ jobs:
           JWT_SECRET: ci-test-jwt-secret-key-at-least-32-characters-long
         run: npm test
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium & runner
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
 
-      - name: Run Playwright E2E tests
+      - name: Start servers and run Playwright E2E tests
         env:
           DATABASE_URL: postgres://pos_ci:pos_ci_password@localhost:5432/pos_inventory_ci
           JWT_SECRET: ci-test-jwt-secret-key-at-least-32-characters-long
-        run: npx playwright test
+          CORS_ORIGIN: http://localhost:5173
+          PORT: 3001
+          HOST: 0.0.0.0
+        run: |
+          npm --workspace=@pos/server start &
+          SERVER_PID=$!
+          npm --workspace=@pos/web run dev -- --host 0.0.0.0 &
+          WEB_PID=$!
+          trap "kill $SERVER_PID $WEB_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:3001/health > /dev/null && curl -sf http://localhost:5173 > /dev/null; then
+              echo "Servers are ready!"
+              break
+            fi
+            sleep 1
+          done
+          npx playwright test
