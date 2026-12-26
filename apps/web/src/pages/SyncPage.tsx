@@ -12,6 +12,7 @@ import {
   retryFailedOutboxItem,
   runSyncCycle,
 } from '../sync/syncEngine';
+import { flushAdminQueue } from '../db/localAdminQueue';
 
 interface OutboxViewItem {
   entry: OutboxRecord;
@@ -82,6 +83,7 @@ export function SyncPage() {
     setSyncOverride('syncing');
 
     try {
+      const adminRes = await flushAdminQueue(posDb, activeShop.id, accessToken);
       const res = await runSyncCycle({
         db: posDb,
         shopId: activeShop.id,
@@ -97,8 +99,10 @@ export function SyncPage() {
         setSyncOverride('sync_error');
       } else {
         setSyncOverride(null);
+        const adminMsg =
+          adminRes.syncedCount > 0 ? `, ${adminRes.syncedCount} queued edit(s) synced` : '';
         setNotice(
-          `Sync complete: ${res.uploadedCount} uploaded, ${res.deduplicatedCount} deduplicated, ${res.quarantinedCount} quarantined.`,
+          `Sync complete: ${res.uploadedCount} uploaded, ${res.deduplicatedCount} deduplicated, ${res.quarantinedCount} quarantined${adminMsg}.`,
         );
       }
       await loadState();

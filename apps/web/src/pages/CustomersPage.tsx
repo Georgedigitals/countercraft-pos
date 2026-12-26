@@ -4,6 +4,9 @@ import { formatMoney, hasPermission, type CustomerDto, type CustomerHistoryDto }
 import { Button, DataRow, EmptyState, Input, Modal, SkeletonLoader, Toast } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
+import { posDb } from '../db/posDb';
+import { hydrateLocalCustomers, getLocalCustomers } from '../db/localShifts';
+import { queueOfflineCustomer } from '../db/localAdminQueue';
 
 export function CustomersPage() {
   const { activeShop, accessToken, user, connectionStatus } = useAuth();
@@ -18,18 +21,33 @@ export function CustomersPage() {
   const [history, setHistory] = useState<CustomerHistoryDto | null>(null);
 
   const load = useCallback(async () => {
-    if (!activeShop || !accessToken) return;
+    if (!activeShop) return;
     setLoading(true);
     setError(null);
+    if (connectionStatus === 'offline' || !accessToken) {
+      try {
+        setCustomers(await getLocalCustomers(posDb, activeShop.id));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load cached customers');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     try {
       const res = await api.listCustomers(accessToken, activeShop.id);
       setCustomers(res.customers);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load customers');
+      await hydrateLocalCustomers(posDb, activeShop.id, res.customers).catch(() => undefined);
+    } catch {
+      try {
+        setCustomers(await getLocalCustomers(posDb, activeShop.id));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load customers');
+      }
     } finally {
       setLoading(false);
     }
-  }, [activeShop, accessToken]);
+  }, [activeShop, accessToken, connectionStatus]);
 
   useEffect(() => {
     void load();
@@ -37,10 +55,15 @@ export function CustomersPage() {
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault();
-    if (!activeShop || !accessToken) return;
+    if (!activeShop) return;
     setSaving(true);
+    setError(null);
     try {
-      await api.createCustomer(accessToken, activeShop.id, { fullName, phone });
+      if (connectionStatus === 'offline' || !accessToken) {
+        await queueOfflineCustomer(posDb, { shopId: activeShop.id, fullName, phone });
+      } else {
+        await api.createCustomer(accessToken, activeShop.id, { fullName, phone });
+      }
       setFullName('');
       setPhone('');
       setAddOpen(false);
@@ -73,16 +96,6 @@ export function CustomersPage() {
     }
   }
 
-  if (connectionStatus === 'offline') {
-    return (
-      <EmptyState
-        mode="offline"
-        title="Offline — Customer directory requires connection"
-        description="Anonymous counter sales continue normally offline."
-      />
-    );
-  }
-
   return (
     <>
       <div className="app-page-head">
@@ -96,6 +109,14 @@ export function CustomersPage() {
           Add Customer
         </Button>
       </div>
+
+      {connectionStatus === 'offline' && (
+        <Toast
+          tone="info"
+          title="Offline mode — local directory active"
+          description="Showing cached customers. New customers you add are saved locally and sync automatically when reconnected."
+        />
+      )}
 
       {error && (
         <Toast

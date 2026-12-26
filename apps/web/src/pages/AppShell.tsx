@@ -41,6 +41,7 @@ import { useStoragePersistence } from '../lib/useStoragePersistence';
 import { usePwaUpdate } from '../lib/usePwaUpdate';
 import { posDb } from '../db/posDb';
 import { createApiSyncTransport, runSyncCycle } from '../sync/syncEngine';
+import { flushAdminQueue } from '../db/localAdminQueue';
 import './AppShell.css';
 
 type TabId =
@@ -98,6 +99,7 @@ export function AppShell({ onOpenStyleGuide }: { onOpenStyleGuide: () => void })
     const run = async () => {
       setSyncOverride('syncing');
       try {
+        await flushAdminQueue(posDb, activeShop.id, accessToken);
         const res = await runSyncCycle({
           db: posDb,
           shopId: activeShop.id,

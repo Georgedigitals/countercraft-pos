@@ -119,10 +119,10 @@ export function ShopSettingsPage() {
       </div>
 
       {connectionStatus === 'offline' && (
-        <EmptyState
-          mode="offline"
-          title="Offline — Settings are read-only"
-          description="Reconnect to the server to save changes to shop configuration."
+        <Toast
+          tone="info"
+          title="Offline — showing cached settings (read-only)"
+          description="You can inspect your store branding, currency, tax rate, and receipt text offline. Reconnect to save changes."
         />
       )}
 

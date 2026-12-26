@@ -41,6 +41,9 @@ import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 import { BarcodeLabelModal } from '../components/BarcodeLabelModal';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
+import { posDb } from '../db/posDb';
+import { getLocalProductsWithStock } from '../db/localSales';
+import { queueOfflineProductCreate, queueOfflineProductUpdate } from '../db/localAdminQueue';
 import { useKeyboardWedgeScanner } from '../lib/useBarcodeScanner';
 
 export function CataloguePage() {
@@ -92,9 +95,30 @@ export function CataloguePage() {
   const [csvBusy, setCsvBusy] = useState(false);
 
   const loadData = useCallback(async () => {
-    if (!activeShop || !accessToken) return;
+    if (!activeShop) return;
     setLoading(true);
     setError(null);
+    const loadFromLocal = async () => {
+      const local = await getLocalProductsWithStock(posDb, activeShop.id);
+      setCategories(local.categories);
+      const q = search.trim().toLowerCase();
+      const filtered = local.products.filter((p) => {
+        if (statusFilter === 'active' && p.status !== 'active') return false;
+        if (statusFilter === 'inactive' && p.status !== 'inactive') return false;
+        if (selectedCategoryId && p.categoryId !== selectedCategoryId) return false;
+        if (stockFilter === 'out' && p.currentStock > 0) return false;
+        if (stockFilter === 'low' && (p.currentStock <= 0 || p.currentStock > (p.lowStockThreshold ?? activeShop.lowStockDefaultThreshold))) return false;
+        if (q && !p.name.toLowerCase().includes(q) && !p.sku.toLowerCase().includes(q) && !(p.barcode ?? '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      setProducts(filtered);
+    };
+
+    if (connectionStatus === 'offline' || !accessToken) {
+      await loadFromLocal();
+      setLoading(false);
+      return;
+    }
     try {
       const [catRes, prodRes] = await Promise.all([
         api.listCategories(accessToken, activeShop.id),
@@ -111,12 +135,12 @@ export function CataloguePage() {
           ? prodRes.products.filter((p) => p.status === 'inactive')
           : prodRes.products,
       );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load catalogue');
+    } catch {
+      await loadFromLocal();
     } finally {
       setLoading(false);
     }
-  }, [activeShop, accessToken, search, selectedCategoryId, stockFilter, statusFilter]);
+  }, [activeShop, accessToken, connectionStatus, search, selectedCategoryId, stockFilter, statusFilter]);
 
   useEffect(() => {
     void loadData();
@@ -196,7 +220,51 @@ export function CataloguePage() {
         status: pStatus,
       };
 
-      if (editingProduct) {
+      if (connectionStatus === 'offline' || !accessToken) {
+        if (editingProduct) {
+          const updatedLocal: ProductDto = {
+            ...editingProduct,
+            name: pName,
+            sku: pSku,
+            barcode: pBarcode.trim() || null,
+            categoryId: pCategoryId || null,
+            priceMinor,
+            costPriceMinor,
+            taxRateBps,
+            unit: pUnit,
+            lowStockThreshold,
+            variants,
+            status: pStatus,
+          };
+          await queueOfflineProductUpdate(posDb, activeShop.id, editingProduct.id, payload, updatedLocal);
+          setNotice(`Saved edits to "${pName}" locally — queued to auto-sync when online.`);
+        } else {
+          const matchedCat = categories.find((c) => c.id === pCategoryId) ?? null;
+          const localProduct: ProductDto = {
+            id: crypto.randomUUID(),
+            shopId: activeShop.id,
+            categoryId: pCategoryId || null,
+            categoryName: matchedCat?.name ?? null,
+            categoryTone: matchedCat?.colorTone ?? 'stone',
+            name: pName,
+            sku: pSku,
+            barcode: pBarcode.trim() || null,
+            priceMinor,
+            costPriceMinor,
+            taxRateBps,
+            unit: pUnit,
+            lowStockThreshold,
+            effectiveLowStockThreshold: lowStockThreshold ?? activeShop.lowStockDefaultThreshold,
+            variants,
+            currentStock: 0,
+            stockStatus: 'out_of_stock',
+            flaggedNegativeStock: false,
+            status: pStatus,
+          };
+          await queueOfflineProductCreate(posDb, activeShop.id, payload, localProduct);
+          setNotice(`Added "${pName}" locally — queued to auto-sync when online.`);
+        }
+      } else if (editingProduct) {
         await api.updateProduct(accessToken, activeShop.id, editingProduct.id, payload);
         setNotice(`Updated "${pName}".`);
       } else {
@@ -292,16 +360,6 @@ export function CataloguePage() {
     } catch {
       setError('Failed to export CSV');
     }
-  }
-
-  if (connectionStatus === 'offline') {
-    return (
-      <EmptyState
-        mode="offline"
-        title="Offline — Live catalogue editing paused"
-        description="Local offline catalogue caching arrives in Phase 5. Reconnect to manage products."
-      />
-    );
   }
 
   return (

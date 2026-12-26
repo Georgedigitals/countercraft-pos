@@ -30,6 +30,8 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
+import { posDb } from '../db/posDb';
+import { buildLocalDashboard } from '../db/localAnalytics';
 import { SalesBarChart } from '../components/AnalyticsCharts';
 
 function formatDeltaLabel(todayMinor: number, yesterdayMinor: number): {
@@ -62,9 +64,21 @@ export function DashboardPage({
   const [drillItems, setDrillItems] = useState<DashboardTransactionItem[]>([]);
 
   const load = useCallback(async () => {
-    if (!activeShop || !accessToken) return;
+    if (!activeShop) return;
     setLoading(true);
     setError(null);
+    if (connectionStatus === 'offline' || !accessToken) {
+      try {
+        const localDash = await buildLocalDashboard(posDb, activeShop);
+        setDashboard(localDash);
+        if (isOwner && viewMode === 'all') setViewMode('shop');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to compute offline dashboard');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     try {
       if (isOwner && viewMode === 'all') {
         const res = await api.getOwnerDashboard(accessToken);
@@ -73,26 +87,21 @@ export function DashboardPage({
         const res = await api.getDashboard(accessToken, activeShop.id);
         setDashboard(res.dashboard);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load dashboard');
+    } catch {
+      try {
+        const localDash = await buildLocalDashboard(posDb, activeShop);
+        setDashboard(localDash);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load dashboard');
+      }
     } finally {
       setLoading(false);
     }
-  }, [activeShop, accessToken, isOwner, viewMode]);
+  }, [activeShop, accessToken, connectionStatus, isOwner, viewMode]);
 
   useEffect(() => {
     void load();
   }, [load]);
-
-  if (connectionStatus === 'offline') {
-    return (
-      <EmptyState
-        mode="offline"
-        title="Offline — Dashboard requires server data"
-        description="Selling continues normally on the Counter screen. Dashboard totals will refresh once reconnected."
-      />
-    );
-  }
 
   const outOfStockCount = dashboard
     ? dashboard.lowStockAlerts.filter((i) => i.currentStock <= 0).length

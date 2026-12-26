@@ -21,12 +21,15 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
+import { posDb } from '../db/posDb';
+import { getLocalProductsWithStock } from '../db/localSales';
+import { queueOfflineStockAdjust, queueOfflineStockReceive } from '../db/localAdminQueue';
 import { useRealtimeEvents } from '../lib/useRealtimeEvents';
 
 type StockTab = 'receive' | 'adjust' | 'stocktake' | 'review' | 'transfers' | 'expiring' | 'ledger';
 
 export function InventoryPage() {
-  const { activeShop, shops, accessToken, connectionStatus } = useAuth();
+  const { activeShop, shops, accessToken, connectionStatus, user } = useAuth();
   const [subTab, setSubTab] = useState<StockTab>('receive');
   const [products, setProducts] = useState<ProductDto[]>([]);
   const [movements, setMovements] = useState<StockMovementDto[]>([]);
@@ -65,9 +68,44 @@ export function InventoryPage() {
   const [stocktakeReason, setStocktakeReason] = useState('Cycle count');
 
   const loadAll = useCallback(async () => {
-    if (!activeShop || !accessToken) return;
+    if (!activeShop) return;
     setLoading(true);
     setError(null);
+    const loadLocal = async () => {
+      const local = await getLocalProductsWithStock(posDb, activeShop.id);
+      const localMovs = await posDb.stockMovements.where('shopId').equals(activeShop.id).toArray();
+      setProducts(local.products);
+      const pMap = new Map(local.products.map((p) => [p.id, p]));
+      setMovements(
+        localMovs
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 60)
+          .map((m) => ({
+            id: m.id,
+            shopId: m.shopId,
+            productId: m.productId,
+            productName: pMap.get(m.productId)?.name ?? 'Product',
+            productSku: pMap.get(m.productId)?.sku ?? '',
+            type: m.type,
+            quantityDelta: m.quantityDelta,
+            reason: m.reason,
+            userId: m.userId,
+            deviceId: m.deviceId,
+            userName: m.synced ? 'Synced' : 'Local (Pending Sync)',
+            createdAt: m.createdAt,
+          })),
+      );
+      if (local.products.length > 0) {
+        setReceiveProductId((prev) => prev || local.products[0]!.id);
+        setAdjustProductId((prev) => prev || local.products[0]!.id);
+      }
+    };
+
+    if (connectionStatus === 'offline' || !accessToken) {
+      await loadLocal();
+      setLoading(false);
+      return;
+    }
     try {
       const [prodRes, movRes, revRes, trfRes, expRes] = await Promise.all([
         api.listProducts(accessToken, activeShop.id, { includeInactive: false }),
@@ -90,12 +128,12 @@ export function InventoryPage() {
       if (otherShop) {
         setTransferToShopId((prev) => prev || otherShop.id);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load inventory');
+    } catch {
+      await loadLocal();
     } finally {
       setLoading(false);
     }
-  }, [activeShop, accessToken, shops]);
+  }, [activeShop, accessToken, connectionStatus, shops]);
 
   useEffect(() => {
     void loadAll();
@@ -117,27 +155,42 @@ export function InventoryPage() {
 
   async function handleReceive(e: FormEvent) {
     e.preventDefault();
-    if (!activeShop || !accessToken || !receiveProductId) return;
+    if (!activeShop || !receiveProductId) return;
     setBusy(true);
     setError(null);
     try {
-      await api.receiveStock(accessToken, activeShop.id, {
-        reason: receiveReason || 'Stock delivery received',
-        items: [
-          {
-            movementId: crypto.randomUUID(),
-            productId: receiveProductId,
-            quantity: Number(receiveQty),
-            batchCode: receiveBatchCode.trim() || undefined,
-            expiresAt: receiveExpiresAt
-              ? new Date(`${receiveExpiresAt}T23:59:59Z`).toISOString()
-              : null,
-          },
-        ],
-      });
+      const expiresAt = receiveExpiresAt
+        ? new Date(`${receiveExpiresAt}T23:59:59Z`).toISOString()
+        : null;
+      if (connectionStatus === 'offline' || !accessToken) {
+        await queueOfflineStockReceive(posDb, {
+          shopId: activeShop.id,
+          userId: user?.id ?? 'local',
+          deviceId: null,
+          productId: receiveProductId,
+          quantity: Number(receiveQty),
+          reason: receiveReason || 'Stock delivery received',
+          batchCode: receiveBatchCode.trim() || undefined,
+          expiresAt,
+        });
+        setNotice(`Recorded local delivery (+${receiveQty}) — queued to auto-sync when online.`);
+      } else {
+        await api.receiveStock(accessToken, activeShop.id, {
+          reason: receiveReason || 'Stock delivery received',
+          items: [
+            {
+              movementId: crypto.randomUUID(),
+              productId: receiveProductId,
+              quantity: Number(receiveQty),
+              batchCode: receiveBatchCode.trim() || undefined,
+              expiresAt,
+            },
+          ],
+        });
+        setNotice(`Recorded purchase movement (+${receiveQty}).`);
+      }
       setReceiveBatchCode('');
       setReceiveExpiresAt('');
-      setNotice(`Recorded purchase movement (+${receiveQty}).`);
       await loadAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to receive stock');
@@ -148,22 +201,34 @@ export function InventoryPage() {
 
   async function handleAdjust(e: FormEvent) {
     e.preventDefault();
-    if (!activeShop || !accessToken || !adjustProductId) return;
+    if (!activeShop || !adjustProductId) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await api.adjustStock(accessToken, activeShop.id, {
-        movementId: crypto.randomUUID(),
-        productId: adjustProductId,
-        quantityDelta: Number(adjustDelta),
-        reason: adjustReason,
-      });
+      if (connectionStatus === 'offline' || !accessToken) {
+        await queueOfflineStockAdjust(posDb, {
+          shopId: activeShop.id,
+          userId: user?.id ?? 'local',
+          deviceId: null,
+          productId: adjustProductId,
+          quantityDelta: Number(adjustDelta),
+          reason: adjustReason,
+        });
+        setNotice('Adjustment saved locally — queued to auto-sync when online.');
+      } else {
+        const res = await api.adjustStock(accessToken, activeShop.id, {
+          movementId: crypto.randomUUID(),
+          productId: adjustProductId,
+          quantityDelta: Number(adjustDelta),
+          reason: adjustReason,
+        });
+        setNotice(
+          res.flaggedNegativeStock
+            ? `Adjustment saved. Stock is now ${res.currentStock} and flagged as NEGATIVE STOCK for review.`
+            : `Adjustment saved. Current ledger stock is now ${res.currentStock}.`,
+        );
+      }
       setAdjustReason('');
-      setNotice(
-        res.flaggedNegativeStock
-          ? `Adjustment saved. Stock is now ${res.currentStock} and flagged as NEGATIVE STOCK for review.`
-          : `Adjustment saved. Current ledger stock is now ${res.currentStock}.`,
-      );
       await loadAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Adjustment failed');
@@ -281,18 +346,15 @@ export function InventoryPage() {
     }
   }
 
-  if (connectionStatus === 'offline') {
-    return (
-      <EmptyState
-        mode="offline"
-        title="Offline — Stock ledger tools require connection"
-        description="Reconnect to receive deliveries, record adjustments, or commit a stocktake."
-      />
-    );
-  }
-
   return (
     <>
+      {connectionStatus === 'offline' && (
+        <Toast
+          tone="info"
+          title="Offline mode — local stock ledger active"
+          description="Deliveries and adjustments save locally to IndexedDB right now and sync automatically when reconnected."
+        />
+      )}
       <div className="app-page-head">
         <div>
           <h1 className="app-page-title">Inventory &amp; Stock Ledger</h1>

@@ -12,6 +12,8 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
+import { posDb } from '../db/posDb';
+import { getAdminQueue } from '../db/localAdminQueue';
 
 export function AuditSafetyPage() {
   const { activeShop, accessToken, connectionStatus } = useAuth();
@@ -23,18 +25,76 @@ export function AuditSafetyPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadLogs = useCallback(async () => {
-    if (!activeShop || !accessToken) return;
+    if (!activeShop) return;
     setLoading(true);
     setError(null);
+    const loadLocalAudit = async (): Promise<AuditLogEntryDto[]> => {
+      const [outbox, corrections, adminQueue] = await Promise.all([
+        posDb.outbox.where('shopId').equals(activeShop.id).toArray(),
+        posDb.corrections.where('shopId').equals(activeShop.id).toArray(),
+        getAdminQueue(posDb, activeShop.id),
+      ]);
+      const items: AuditLogEntryDto[] = [
+        ...outbox.map((o) => ({
+          id: o.id,
+          shopId: o.shopId,
+          actorUserId: '',
+          actorName: 'Local Device',
+          deviceId: null,
+          entityType: o.type,
+          entityId: String((o.payload as { id?: string }).id ?? o.id),
+          action: `local_${o.type}_${o.status}`,
+          fieldName: 'sync_status',
+          oldValue: null,
+          newValue: o.lastError ?? o.status,
+          createdAt: o.createdAt,
+        })),
+        ...corrections.map((c) => ({
+          id: c.id,
+          shopId: c.shopId,
+          actorUserId: '',
+          actorName: 'Local Device',
+          deviceId: null,
+          entityType: c.type,
+          entityId: c.id,
+          action: `local_${c.type}`,
+          fieldName: 'reason',
+          oldValue: null,
+          newValue: c.reason,
+          createdAt: c.createdAt,
+        })),
+        ...adminQueue.map((q) => ({
+          id: q.id,
+          shopId: q.shopId,
+          actorUserId: '',
+          actorName: 'Local Device',
+          deviceId: null,
+          entityType: q.kind,
+          entityId: q.id,
+          action: `queued_${q.kind}`,
+          fieldName: 'sync_status',
+          oldValue: null,
+          newValue: 'pending_sync',
+          createdAt: q.createdAt,
+        })),
+      ];
+      return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    };
+
+    if (connectionStatus === 'offline' || !accessToken) {
+      setLogs(await loadLocalAudit());
+      setLoading(false);
+      return;
+    }
     try {
       const res = await api.listAuditLogs(accessToken, activeShop.id);
       setLogs(res.auditLogs);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load audit log');
+    } catch {
+      setLogs(await loadLocalAudit());
     } finally {
       setLoading(false);
     }
-  }, [activeShop, accessToken]);
+  }, [activeShop, accessToken, connectionStatus]);
 
   useEffect(() => {
     void loadLogs();
@@ -87,16 +147,6 @@ export function AuditSafetyPage() {
       (l.fieldName ?? '').toLowerCase().includes(q)
     );
   });
-
-  if (connectionStatus === 'offline') {
-    return (
-      <EmptyState
-        mode="offline"
-        title="Offline — Server audit log requires connection"
-        description="To export unsynced local sales from this device right now, open the Sync tab."
-      />
-    );
-  }
 
   return (
     <>

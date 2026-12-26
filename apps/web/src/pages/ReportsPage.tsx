@@ -13,6 +13,8 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
+import { posDb } from '../db/posDb';
+import { buildLocalReport, buildLocalReportCsv } from '../db/localAnalytics';
 import { PaymentDonutChart, SalesBarChart } from '../components/AnalyticsCharts';
 
 type ReportTab = 'summary' | 'products' | 'payments' | 'stock' | 'shifts';
@@ -72,12 +74,23 @@ export function ReportsPage() {
   }
 
   const load = useCallback(async () => {
-    if (!activeShop || !accessToken) return;
+    if (!activeShop) return;
     setLoading(true);
     setError(null);
+    const fromIso = new Date(`${fromDate}T00:00:00.000Z`).toISOString();
+    const toIso = new Date(`${toDate}T23:59:59.999Z`).toISOString();
+    if (connectionStatus === 'offline' || !accessToken) {
+      try {
+        const localRep = await buildLocalReport(posDb, activeShop, fromIso, toIso);
+        setReport(localRep);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to compute offline report');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     try {
-      const fromIso = new Date(`${fromDate}T00:00:00.000Z`).toISOString();
-      const toIso = new Date(`${toDate}T23:59:59.999Z`).toISOString();
       const [repRes, staffRes] = await Promise.all([
         api.getReports(accessToken, activeShop.id, {
           from: fromIso,
@@ -88,19 +101,37 @@ export function ReportsPage() {
       ]);
       setReport(repRes.report);
       setStaff(staffRes.staff);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load reports');
+    } catch {
+      try {
+        const localRep = await buildLocalReport(posDb, activeShop, fromIso, toIso);
+        setReport(localRep);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load reports');
+      }
     } finally {
       setLoading(false);
     }
-  }, [activeShop, accessToken, fromDate, toDate, cashierId]);
+  }, [activeShop, accessToken, connectionStatus, fromDate, toDate, cashierId]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   async function handleExportCsv() {
-    if (!activeShop || !accessToken) return;
+    if (!activeShop) return;
+    const downloadCsv = (csvText: string) => {
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `report-${fromDate}-to-${toDate}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+    if (connectionStatus === 'offline' || !accessToken) {
+      if (report) downloadCsv(buildLocalReportCsv(report));
+      return;
+    }
     const fromIso = new Date(`${fromDate}T00:00:00.000Z`).toISOString();
     const toIso = new Date(`${toDate}T23:59:59.999Z`).toISOString();
     const res = await fetch(api.exportReportsCsvUrl(activeShop.id, fromIso, toIso), {
@@ -113,16 +144,6 @@ export function ReportsPage() {
     a.download = `report-${fromDate}-to-${toDate}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  }
-
-  if (connectionStatus === 'offline') {
-    return (
-      <EmptyState
-        mode="offline"
-        title="Offline — Server reports unavailable"
-        description="Reconnect to compute reports across all shop devices."
-      />
-    );
   }
 
   return (

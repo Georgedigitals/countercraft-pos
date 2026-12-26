@@ -59,7 +59,30 @@ export function PurchasingPage() {
   const [receiveNote, setReceiveNote] = useState('');
 
   const load = useCallback(async () => {
-    if (!activeShop || !accessToken || connectionStatus === 'offline') return;
+    if (!activeShop) return;
+    const cacheKey = `pos.purchasingCache.v1:${activeShop.id}`;
+    const loadCache = () => {
+      try {
+        const raw = localStorage.getItem(cacheKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as {
+          suppliers?: typeof suppliers;
+          purchaseOrders?: typeof orders;
+          products?: typeof products;
+        };
+        if (parsed.suppliers) setSuppliers(parsed.suppliers);
+        if (parsed.purchaseOrders) setOrders(parsed.purchaseOrders);
+        if (parsed.products) setProducts(parsed.products);
+      } catch {
+        // Ignore corrupt cache
+      }
+    };
+
+    if (connectionStatus === 'offline' || !accessToken) {
+      loadCache();
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -71,14 +94,26 @@ export function PurchasingPage() {
       setSuppliers(supRes.suppliers);
       setOrders(poRes.purchaseOrders);
       setProducts(prodRes.products);
+      try {
+        localStorage.setItem(
+          cacheKey,
+          JSON.stringify({
+            suppliers: supRes.suppliers,
+            purchaseOrders: poRes.purchaseOrders,
+            products: prodRes.products,
+          }),
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
       if (supRes.suppliers.length > 0 && !poSupplierId) {
         setPoSupplierId(supRes.suppliers[0]!.id);
       }
       if (prodRes.products.length > 0 && !poProductId) {
         setPoProductId(prodRes.products[0]!.id);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load purchasing data');
+    } catch {
+      loadCache();
     } finally {
       setLoading(false);
     }
@@ -87,16 +122,6 @@ export function PurchasingPage() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  if (connectionStatus === 'offline') {
-    return (
-      <EmptyState
-        mode="offline"
-        title="Offline — Suppliers & Purchase Orders require connection"
-        description="Selling continues normally on the Counter screen. Reconnect to create or receive purchase orders."
-      />
-    );
-  }
 
   async function handleCreateSupplier(e: FormEvent) {
     e.preventDefault();
