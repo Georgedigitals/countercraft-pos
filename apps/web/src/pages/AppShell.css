@@ -148,9 +148,10 @@
 .auth-page--split {
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   justify-content: stretch;
+  overflow-x: clip;
 }
 
 .auth-hero {
@@ -326,6 +327,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   padding: var(--space-5) var(--space-4) calc(var(--space-6) + var(--safe-bottom));
   background-color: var(--color-canvas);
 }
@@ -333,16 +335,29 @@
 .auth-card {
   width: 100%;
   max-width: 28rem;
+  min-width: 0;
   background-color: var(--color-surface);
   border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-xl);
-  padding: 1.75rem;
+  padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   box-shadow:
     0 24px 54px rgba(15, 23, 42, 0.12),
     0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.auth-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+@media (min-width: 480px) {
+  .auth-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .auth-card input:-webkit-autofill,
@@ -358,7 +373,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+}
+
+.auth-card__header > div {
+  min-width: 0;
+  flex: 1 1 12rem;
 }
 
 @media (min-width: 960px) {

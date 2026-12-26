@@ -265,7 +265,7 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
               placeholder="e.g. Main Street Store"
               required
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+            <div className="auth-two-col">
               <Input
                 label="Business Type"
                 value={businessType}
