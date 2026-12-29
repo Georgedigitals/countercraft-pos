@@ -1290,11 +1290,31 @@
           <!-- 2. POS COUNTER -->
           <section id="viewPos" class="pos-layout" style="display: none">
             <div class="card">
-              <input
-                id="searchInput"
-                class="input"
-                placeholder="Search products by name, SKU, or scan barcode..."
-              />
+              <div style="display: flex; gap: 8px; align-items: stretch">
+                <input
+                  id="searchInput"
+                  class="input"
+                  placeholder="Search products by name, SKU, or scan barcode (Enter)..."
+                />
+                <button
+                  type="button"
+                  id="openScannerBtn"
+                  class="btn-secondary"
+                  style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border-color: var(--primary); color: var(--primary)"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                    <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                    <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                    <line x1="7" y1="8" x2="7" y2="16" />
+                    <line x1="11" y1="8" x2="11" y2="16" />
+                    <line x1="15" y1="8" x2="15" y2="16" />
+                    <line x1="17" y1="8" x2="17" y2="16" />
+                  </svg>
+                  Scan Barcode
+                </button>
+              </div>
               <div class="chips" id="categoryChips"></div>
               <div class="prod-grid" id="productGrid"></div>
             </div>
@@ -1638,6 +1658,66 @@
       </div>
     </div>
 
+    <!-- BARCODE SCANNER MODAL -->
+    <div id="scannerBackdrop" class="modal-backdrop">
+      <div class="modal" style="max-width: 440px">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px">
+          <h3 style="margin: 0; font-size: 16px">Scan Product Barcode</h3>
+          <button class="btn-secondary" id="closeScannerBtn" style="padding: 4px 10px">Close</button>
+        </div>
+        <div
+          style="
+            position: relative;
+            background: #0f172a;
+            border-radius: 10px;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
+            display: grid;
+            place-items: center;
+            margin-bottom: 12px;
+          "
+        >
+          <video
+            id="scannerVideo"
+            playsinline
+            muted
+            style="width: 100%; height: 100%; object-fit: cover; display: none"
+          ></video>
+          <div
+            id="scannerFrame"
+            style="
+              position: absolute;
+              inset: 22% 14%;
+              border: 2px solid #22c55e;
+              border-radius: 8px;
+              box-shadow: 0 0 0 999px rgba(15, 23, 42, 0.35);
+              pointer-events: none;
+              display: none;
+            "
+          ></div>
+          <div
+            id="scannerStatus"
+            style="color: #cbd5e1; font-size: 12.5px; padding: 16px; text-align: center; line-height: 1.5"
+          >
+            Starting camera…
+          </div>
+        </div>
+        <form id="manualScanForm" style="display: flex; gap: 8px; margin-bottom: 12px">
+          <input
+            id="manualBarcodeInput"
+            class="input"
+            placeholder="Scan with USB scanner or enter barcode / SKU..."
+            autocomplete="off"
+          />
+          <button class="btn-primary" type="submit" style="width: auto; white-space: nowrap">Add</button>
+        </form>
+        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 6px">
+          Quick Demo Barcodes
+        </div>
+        <div id="quickBarcodeList" style="display: flex; flex-wrap: wrap; gap: 6px"></div>
+      </div>
+    </div>
+
     <!-- UPGRADE / MULTI-BRANCH PAYWALL MODAL -->
     <div id="upgradeBackdrop" class="modal-backdrop">
       <div class="modal">
@@ -1670,14 +1750,14 @@
           { id: 2, name: 'Sarah Adeyemi', email: 'cashier@hapstore.com', password: 'demo1234', role: 'cashier', initials: 'SA' },
         ],
         products: [
-          { id: 1, name: 'Arabica Coffee 250g', sku: 'BEV-001', cat: 'Beverages', price: 12.5, cost: 7.0, stock: 24 },
-          { id: 2, name: 'Barista Oat Milk 1L', sku: 'DAI-004', cat: 'Dairy', price: 4.2, cost: 2.5, stock: 8 },
-          { id: 3, name: 'Sourdough Loaf', sku: 'BAK-002', cat: 'Bakery', price: 5.5, cost: 2.8, stock: 12 },
-          { id: 4, name: 'Organic Honey Jar', sku: 'PAN-009', cat: 'Pantry', price: 9.0, cost: 5.2, stock: 15 },
-          { id: 5, name: 'Aged Cheddar 200g', sku: 'DAI-012', cat: 'Dairy', price: 6.4, cost: 3.9, stock: 6 },
-          { id: 6, name: 'Cold Brew Bottle', sku: 'BEV-015', cat: 'Beverages', price: 3.75, cost: 1.8, stock: 30 },
-          { id: 7, name: 'Dark Chocolate Bar', sku: 'SNK-003', cat: 'Snacks', price: 3.25, cost: 1.6, stock: 42 },
-          { id: 8, name: 'Almond Croissant', sku: 'BAK-011', cat: 'Bakery', price: 4.5, cost: 2.1, stock: 5 },
+          { id: 1, name: 'Arabica Coffee 250g', sku: 'BEV-001', barcode: '5010001000014', cat: 'Beverages', price: 12.5, cost: 7.0, stock: 24 },
+          { id: 2, name: 'Barista Oat Milk 1L', sku: 'DAI-004', barcode: '5010001000021', cat: 'Dairy', price: 4.2, cost: 2.5, stock: 8 },
+          { id: 3, name: 'Sourdough Loaf', sku: 'BAK-002', barcode: '5010001000038', cat: 'Bakery', price: 5.5, cost: 2.8, stock: 12 },
+          { id: 4, name: 'Organic Honey Jar', sku: 'PAN-009', barcode: '5010001000045', cat: 'Pantry', price: 9.0, cost: 5.2, stock: 15 },
+          { id: 5, name: 'Aged Cheddar 200g', sku: 'DAI-012', barcode: '5010001000052', cat: 'Dairy', price: 6.4, cost: 3.9, stock: 6 },
+          { id: 6, name: 'Cold Brew Bottle', sku: 'BEV-015', barcode: '5010001000069', cat: 'Beverages', price: 3.75, cost: 1.8, stock: 30 },
+          { id: 7, name: 'Dark Chocolate Bar', sku: 'SNK-003', barcode: '5010001000076', cat: 'Snacks', price: 3.25, cost: 1.6, stock: 42 },
+          { id: 8, name: 'Almond Croissant', sku: 'BAK-011', barcode: '5010001000083', cat: 'Bakery', price: 4.5, cost: 2.1, stock: 5 },
         ],
         customers: [
           { id: 1, name: 'Walk-in Customer', phone: '—', points: 0 },
@@ -1732,6 +1812,16 @@
         state.staff = structuredClone(defaultState.staff);
         saveState();
       }
+      // Backfill barcodes on older saved products
+      let backfilledBarcodes = false;
+      state.products.forEach((p, idx) => {
+        if (!p.barcode) {
+          const match = defaultState.products.find((d) => d.sku === p.sku);
+          p.barcode = match ? match.barcode : `5010001${String(10000 + idx).padStart(5, '0')}`;
+          backfilledBarcodes = true;
+        }
+      });
+      if (backfilledBarcodes) saveState();
       function loadCartState() {
         try {
           const raw = localStorage.getItem(CART_KEY);
@@ -2008,7 +2098,10 @@
           .filter(
             (p) =>
               (activeCategory === 'All' || p.cat === activeCategory) &&
-              (!q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q))
+              (!q ||
+                p.name.toLowerCase().includes(q) ||
+                p.sku.toLowerCase().includes(q) ||
+                (p.barcode || '').toLowerCase().includes(q))
           )
           .forEach((p) => {
             const cls = p.stock <= 0 ? 'badge-out' : p.stock < 10 ? 'badge-low' : 'badge-ok';
@@ -2284,6 +2377,162 @@
 
       /* ================= EVENTS ================= */
       document.getElementById('searchInput').addEventListener('input', renderProducts);
+      document.getElementById('searchInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const val = e.target.value.trim();
+          if (!val) return;
+          if (handleBarcodeScan(val)) {
+            e.preventDefault();
+            e.target.value = '';
+            renderProducts();
+          }
+        }
+      });
+
+      /* ================= BARCODE SCANNER ================= */
+      let scannerStream = null;
+      let scannerTimer = null;
+
+      function playScanBeep() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 1046;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.09);
+        } catch {
+          // Ignore audio errors
+        }
+      }
+
+      function handleBarcodeScan(rawCode) {
+        const code = String(rawCode || '').trim().toLowerCase();
+        if (!code) return false;
+        const found = state.products.find(
+          (p) => (p.barcode || '').toLowerCase() === code || p.sku.toLowerCase() === code
+        );
+        if (!found) {
+          showBanner(`No product matched barcode "${rawCode}".`, true);
+          return false;
+        }
+        addToCart(found.id);
+        playScanBeep();
+        showBanner(`Scanned: ${found.name} (${found.barcode || found.sku}) added to order.`, false);
+        return true;
+      }
+
+      function stopCameraScanner() {
+        if (scannerTimer) {
+          clearInterval(scannerTimer);
+          scannerTimer = null;
+        }
+        if (scannerStream) {
+          scannerStream.getTracks().forEach((t) => t.stop());
+          scannerStream = null;
+        }
+        const video = document.getElementById('scannerVideo');
+        if (video) {
+          video.srcObject = null;
+          video.style.display = 'none';
+        }
+        const frame = document.getElementById('scannerFrame');
+        if (frame) frame.style.display = 'none';
+      }
+
+      function closeScannerModal() {
+        stopCameraScanner();
+        document.getElementById('scannerBackdrop').style.display = 'none';
+      }
+
+      async function openScannerModal() {
+        document.getElementById('scannerBackdrop').style.display = 'grid';
+        const quickList = document.getElementById('quickBarcodeList');
+        quickList.innerHTML = state.products
+          .slice(0, 6)
+          .map(
+            (p) =>
+              `<button type="button" class="chip" data-code="${p.barcode || p.sku}">${p.sku} · ${p.barcode}</button>`
+          )
+          .join('');
+        quickList.querySelectorAll('button').forEach((b) => {
+          b.onclick = () => {
+            if (handleBarcodeScan(b.dataset.code)) closeScannerModal();
+          };
+        });
+
+        const status = document.getElementById('scannerStatus');
+        const video = document.getElementById('scannerVideo');
+        const frame = document.getElementById('scannerFrame');
+        status.style.display = 'block';
+        status.textContent = 'Requesting camera permission…';
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          status.textContent =
+            'Camera unavailable on this browser or file:// link. Use a USB barcode scanner or click a quick demo barcode below.';
+          return;
+        }
+
+        try {
+          scannerStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false,
+          });
+          video.srcObject = scannerStream;
+          await video.play();
+          video.style.display = 'block';
+          frame.style.display = 'block';
+          status.style.display = 'none';
+
+          if ('BarcodeDetector' in window) {
+            const detector = new window.BarcodeDetector({
+              formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'],
+            });
+            scannerTimer = setInterval(async () => {
+              if (!video || video.readyState < 2) return;
+              try {
+                const hits = await detector.detect(video);
+                if (hits && hits.length > 0 && hits[0].rawValue) {
+                  if (handleBarcodeScan(hits[0].rawValue)) {
+                    closeScannerModal();
+                  }
+                }
+              } catch {
+                // Keep scanning
+              }
+            }, 350);
+          } else {
+            status.style.display = 'block';
+            status.style.position = 'absolute';
+            status.style.bottom = '8px';
+            status.style.background = 'rgba(15,23,42,0.75)';
+            status.style.borderRadius = '6px';
+            status.style.padding = '6px 10px';
+            status.textContent =
+              'Camera active — live auto-decode requires Chrome/Edge. Use USB scanner or enter code below.';
+          }
+        } catch {
+          status.textContent =
+            'Camera permission denied or no camera found. Use a USB barcode scanner or enter a code below.';
+        }
+
+        setTimeout(() => document.getElementById('manualBarcodeInput')?.focus(), 100);
+      }
+
+      document.getElementById('openScannerBtn').addEventListener('click', openScannerModal);
+      document.getElementById('closeScannerBtn').addEventListener('click', closeScannerModal);
+      document.getElementById('manualScanForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('manualBarcodeInput');
+        if (handleBarcodeScan(input.value)) {
+          input.value = '';
+          closeScannerModal();
+        }
+      });
       document.getElementById('cashTenderInput').addEventListener('input', renderCart);
 
       document.getElementById('clearCartBtn').onclick = () => {
