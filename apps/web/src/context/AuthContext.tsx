@@ -30,6 +30,46 @@ import { useConnectivity } from '../lib/useConnectivity';
 import { posDb } from '../db/posDb';
 
 const REFRESH_TOKEN_KEY = 'pos.refreshToken.v1';
+const OFFLINE_SESSION_KEY = 'pos.offlineCashierSession.v1';
+
+interface OfflineSessionMarker {
+  deviceId: string;
+  cashierUserId: string;
+}
+
+function saveOfflineSession(deviceId: string, cashierUserId: string): void {
+  try {
+    sessionStorage.setItem(OFFLINE_SESSION_KEY, JSON.stringify({ deviceId, cashierUserId }));
+  } catch {
+    // Keep the current login if session storage is unavailable.
+  }
+}
+
+function clearOfflineSession(): void {
+  try {
+    sessionStorage.removeItem(OFFLINE_SESSION_KEY);
+  } catch {
+    // Ignore unavailable session storage.
+  }
+}
+
+function loadOfflineSession(
+  bundle: ReturnType<typeof loadOfflineBundle>,
+): OfflineSessionMarker | null {
+  if (!bundle || new Date(bundle.expiresAt).getTime() <= Date.now()) return null;
+  const device = loadRegisteredDevice();
+  if (!device || device.shopId !== bundle.shopId) return null;
+  try {
+    const raw = sessionStorage.getItem(OFFLINE_SESSION_KEY);
+    if (!raw) return null;
+    const marker = JSON.parse(raw) as OfflineSessionMarker;
+    if (marker.deviceId !== device.deviceId) return null;
+    if (!bundle.cashiers.some((cashier) => cashier.userId === marker.cashierUserId)) return null;
+    return marker;
+  } catch {
+    return null;
+  }
+}
 
 interface AuthContextValue {
   loading: boolean;
@@ -111,6 +151,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       shops: ShopSettingsDto[];
       billing?: BillingStatusDto;
     }) => {
+      clearOfflineSession();
+      const device = loadRegisteredDevice();
+      const bundle = loadOfflineBundle();
+      if (
+        session.user.role === 'cashier' &&
+        device &&
+        bundle &&
+        device.shopId === session.user.shopId &&
+        bundle.shopId === device.shopId &&
+        new Date(bundle.expiresAt).getTime() > Date.now() &&
+        bundle.cashiers.some((cashier) => cashier.userId === session.user.id)
+      ) {
+        saveOfflineSession(device.deviceId, session.user.id);
+      }
       localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
       setAccessToken(session.accessToken);
       setUser(session.user);
@@ -149,6 +203,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // If a registered device + offline cache exists, allow offline PIN screen
           const bundle = loadOfflineBundle();
           setInitialized(bundle ? true : null);
+          const offlineSession = loadOfflineSession(bundle);
+          const cashier = bundle?.cashiers.find(
+            (entry) => entry.userId === offlineSession?.cashierUserId,
+          );
+          if (bundle && offlineSession && cashier) {
+            const cachedShop = loadCachedShop();
+            setUser({
+              id: cashier.userId,
+              organisationId: cachedShop?.organisationId ?? 'offline',
+              shopId: bundle.shopId,
+              role: 'cashier',
+              fullName: cashier.fullName,
+              email: null,
+              status: 'active',
+              permissions: getPermissionsForRole('cashier'),
+            });
+            setShops(cachedShop ? [cachedShop] : []);
+            setActiveShopId(bundle.shopId);
+            setAccessToken(null);
+            setIsOfflineSession(true);
+          }
         }
       } finally {
         if (active) setLoading(false);
@@ -277,6 +352,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setActiveShopId(bundle.shopId);
           setAccessToken(null);
           setIsOfflineSession(true);
+          saveOfflineSession(dev.deviceId, matched.cashier.userId);
           return;
         }
         throw err;
@@ -286,6 +362,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    clearOfflineSession();
     const savedRefresh = localStorage.getItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     setAccessToken(null);
