@@ -1659,6 +1659,8 @@
     <script>
       const STORAGE_KEY = 'cloudpos_1000_saas_v3';
       const USER_KEY = 'cloudpos_1000_user_v3';
+      const CART_KEY = 'cloudpos_1000_cart_v3';
+      const TAB_KEY = 'cloudpos_1000_tab_v3';
 
       const defaultState = {
         shopName: 'HapiStore Main',
@@ -1730,13 +1732,35 @@
         state.staff = structuredClone(defaultState.staff);
         saveState();
       }
+      function loadCartState() {
+        try {
+          const raw = localStorage.getItem(CART_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch {
+          return null;
+        }
+      }
+
+      function saveCartState() {
+        try {
+          localStorage.setItem(
+            CART_KEY,
+            JSON.stringify({ cart, heldCart, discountOn, paymentMethod })
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      const savedCart = loadCartState();
       let currentUser = null; // { name, email, role: 'manager' | 'cashier', initials }
       let activeTab = 'dashboard';
       let activeCategory = 'All';
-      let paymentMethod = 'Cash';
-      let discountOn = false;
-      let cart = [];
-      let heldCart = null;
+      let paymentMethod = savedCart?.paymentMethod || 'Cash';
+      let discountOn = Boolean(savedCart?.discountOn);
+      let cart = Array.isArray(savedCart?.cart) ? savedCart.cart : [];
+      let heldCart = Array.isArray(savedCart?.heldCart) ? savedCart.heldCart : null;
       let lastReceiptText = '';
       let receiptWidth = '80mm';
 
@@ -1843,6 +1867,7 @@
       document.getElementById('signOutBtn').addEventListener('click', () => {
         currentUser = null;
         localStorage.removeItem(USER_KEY);
+        localStorage.removeItem(TAB_KEY);
         discountOn = false;
         document.getElementById('appShell').style.display = 'none';
         document.getElementById('loginShell').style.display = 'grid';
@@ -1860,6 +1885,11 @@
 
       function switchTab(tab) {
         activeTab = tab;
+        try {
+          localStorage.setItem(TAB_KEY, tab);
+        } catch {
+          // Ignore storage errors
+        }
         const isMgr = currentUser?.role === 'manager';
         document.getElementById('pageTitle').textContent =
           tab === 'settings' && !isMgr ? 'My Profile & Settings' : tabTitles[tab] || 'CloudPOS Pro';
@@ -2078,6 +2108,8 @@
         chargeBtn.disabled = cart.length === 0;
         chargeBtn.textContent = `Complete Sale (${fmt(total)})`;
         document.getElementById('resumeBtn').style.display = heldCart ? 'inline-block' : 'none';
+        document.getElementById('toggleDiscountBtn').classList.toggle('chip--active', discountOn);
+        saveCartState();
       }
 
       function renderInventory() {
@@ -2286,14 +2318,18 @@
       };
 
       ['payCash', 'payCard', 'payMomo'].forEach((id) => {
+        const method = id === 'payCash' ? 'Cash' : id === 'payCard' ? 'Card' : 'Transfer';
+        document.getElementById(id).classList.toggle('pay-opt--active', paymentMethod === method);
         document.getElementById(id).onclick = () => {
-          paymentMethod = id === 'payCash' ? 'Cash' : id === 'payCard' ? 'Card' : 'Transfer';
+          paymentMethod = method;
           ['payCash', 'payCard', 'payMomo'].forEach((x) =>
             document.getElementById(x).classList.toggle('pay-opt--active', x === id)
           );
           document.getElementById('cashTenderWrap').style.display = paymentMethod === 'Cash' ? 'block' : 'none';
+          saveCartState();
         };
       });
+      document.getElementById('cashTenderWrap').style.display = paymentMethod === 'Cash' ? 'block' : 'none';
 
       document.getElementById('chargeBtn').onclick = () => {
         if (!navigator.onLine) {
@@ -2554,11 +2590,13 @@
         showBanner('Shop settings saved to cloud.', false);
       };
 
-      // Restore active session on page refresh
+      // Restore active session & active tab on page refresh
       try {
         const savedUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
         if (savedUser && savedUser.role) {
-          enterApp(savedUser);
+          const savedTab = localStorage.getItem(TAB_KEY);
+          const validTab = savedTab && tabTitles[savedTab] ? savedTab : undefined;
+          enterApp(savedUser, validTab);
         }
       } catch {
         localStorage.removeItem(USER_KEY);

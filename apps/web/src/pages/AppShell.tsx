@@ -84,11 +84,42 @@ export function AppShell({ onOpenStyleGuide }: { onOpenStyleGuide: () => void })
   const canManageDevices = user ? hasPermission(user.role, 'devices:manage') : false;
   const canManageShops = user ? hasPermission(user.role, 'shops:manage') : false;
 
+  const allowedTabs = new Set<TabId>([
+    'sell',
+    'catalogue',
+    'shift',
+    'sync',
+    'customers',
+    ...(canViewReports ? (['dashboard', 'reports', 'audit'] as TabId[]) : []),
+    ...(canManageStock ? (['inventory', 'purchasing'] as TabId[]) : []),
+    ...(canManageSettings ? (['settings'] as TabId[]) : []),
+    ...(canManageStaff ? (['staff'] as TabId[]) : []),
+    ...(canManageDevices ? (['devices'] as TabId[]) : []),
+    ...(user?.role === 'owner' ? (['billing'] as TabId[]) : []),
+  ]);
+
+  const tabStorageKey = `pos.activeTab.v1:${user?.id ?? 'anon'}`;
+
   const [tab, setTab] = useState<TabId>(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('reference') || params.get('trxref')) return 'billing';
+    try {
+      const saved = localStorage.getItem(tabStorageKey) as TabId | null;
+      if (saved && allowedTabs.has(saved)) return saved;
+    } catch {
+      // Ignore storage errors
+    }
     return canViewReports ? 'dashboard' : 'sell';
   });
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+      localStorage.setItem(tabStorageKey, tab);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [tab, tabStorageKey, user]);
   const storageHealth = useStoragePersistence();
   const { updateAvailable, applyUpdate } = usePwaUpdate();
 

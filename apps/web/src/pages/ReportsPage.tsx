@@ -146,6 +146,271 @@ export function ReportsPage() {
     URL.revokeObjectURL(url);
   }
 
+  function escapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function handlePrintReport() {
+    if (!report) return;
+    const shopTitle = escapeHtml(activeShop?.brandName ?? activeShop?.name ?? 'CounterCraft POS');
+    const periodLabel = `${escapeHtml(fromDate)} to ${escapeHtml(toDate)}`;
+    const money = (minor: number) => escapeHtml(formatMoney(minor, report.currency));
+
+    const paymentRows = report.paymentBreakdown
+      .map((p) => {
+        const name =
+          p.method === 'cash'
+            ? 'Cash'
+            : p.method === 'card_external'
+              ? 'Card'
+              : 'Mobile Money';
+        return `<tr><td>${name}</td><td class="num">${p.count}</td><td class="num">${money(p.totalMinor)}</td></tr>`;
+      })
+      .join('');
+
+    const periodBuckets = report.salesByPeriod?.[periodGroup] ?? [];
+    const periodRows = periodBuckets
+      .map(
+        (b) =>
+          `<tr><td>${escapeHtml(b.label)}</td><td class="num">${b.salesCount}</td><td class="num">${money(b.grossSalesMinor)}</td><td class="num">-${money(b.refundsTotalMinor)}</td><td class="num"><strong>${money(b.netSalesMinor)}</strong></td></tr>`,
+      )
+      .join('');
+
+    const productRows = report.salesByProduct
+      .slice(0, 25)
+      .map(
+        (p) =>
+          `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.sku)}</td><td class="num">${p.quantitySold - p.quantityRefunded}</td><td class="num">${money(p.netRevenueMinor)}</td></tr>`,
+      )
+      .join('');
+
+    const lowStockRows = report.lowStockItems
+      .slice(0, 20)
+      .map(
+        (item) =>
+          `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.sku)}</td><td class="num">${item.currentStock}</td><td class="num">${item.threshold}</td></tr>`,
+      )
+      .join('');
+
+    const shiftRows = report.shiftVariance
+      .slice(0, 15)
+      .map(
+        (sh) =>
+          `<tr><td>${escapeHtml(sh.userName)}</td><td>${escapeHtml(sh.status.toUpperCase())}</td><td class="num">${money(sh.expectedCashMinor)}</td><td class="num">${sh.countedCashMinor !== null ? money(sh.countedCashMinor) : '—'}</td><td class="num">${sh.varianceMinor !== null ? money(sh.varianceMinor) : '—'}</td></tr>`,
+      )
+      .join('');
+
+    const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>${shopTitle} — Sales Report (${escapeHtml(fromDate)} to ${escapeHtml(toDate)})</title>
+    <style>
+      @page { size: A4 portrait; margin: 14mm; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+        color: #111827;
+        background: #ffffff;
+        font-size: 11px;
+        line-height: 1.45;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 2px solid #1e4d3b;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+      }
+      h1 { margin: 0; font-size: 20px; color: #1e4d3b; }
+      .sub { color: #4b5563; font-size: 11px; margin-top: 2px; }
+      .meta { text-align: right; color: #4b5563; font-size: 10px; }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .kpi {
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        padding: 10px;
+        background: #f9fafb;
+      }
+      .kpi-label {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #6b7280;
+      }
+      .kpi-val {
+        font-size: 16px;
+        font-weight: 800;
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      h2 {
+        margin: 16px 0 6px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #1e4d3b;
+        border-bottom: 1px solid #e5e7eb;
+        padding-bottom: 3px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 8px;
+      }
+      th, td {
+        border-bottom: 1px solid #e5e7eb;
+        padding: 6px 6px;
+        text-align: left;
+      }
+      th {
+        background: #f3f4f6;
+        font-size: 9.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #374151;
+      }
+      .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .empty { color: #6b7280; font-style: italic; margin: 6px 0; }
+      .foot {
+        margin-top: 18px;
+        padding-top: 8px;
+        border-top: 1px solid #e5e7eb;
+        font-size: 9px;
+        color: #6b7280;
+        display: flex;
+        justify-content: space-between;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <div>
+        <h1>${shopTitle}</h1>
+        <div class="sub">Sales &amp; Business Insight Report · ${periodLabel}</div>
+      </div>
+      <div class="meta">
+        <div>Generated: ${escapeHtml(new Date(report.generatedAt).toLocaleString())}</div>
+        <div>Currency: ${escapeHtml(report.currency)}</div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-label">Gross Sales (${report.salesSummary.salesCount})</div>
+        <div class="kpi-val">${money(report.salesSummary.grossSalesMinor)}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Refunds (${report.salesSummary.refundsCount})</div>
+        <div class="kpi-val">-${money(report.salesSummary.refundsTotalMinor)}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Net Sales</div>
+        <div class="kpi-val">${money(report.salesSummary.netSalesMinor)}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Net Tax · Voids: ${report.salesSummary.voidsCount}</div>
+        <div class="kpi-val">${money(report.salesSummary.netTaxMinor)}</div>
+      </div>
+    </div>
+
+    ${
+      periodRows
+        ? `<h2>Sales Breakdown (${escapeHtml(periodGroup.charAt(0).toUpperCase() + periodGroup.slice(1))})</h2>
+           <table>
+             <thead><tr><th>Period</th><th class="num">Sales</th><th class="num">Gross</th><th class="num">Refunds</th><th class="num">Net Sales</th></tr></thead>
+             <tbody>${periodRows}</tbody>
+           </table>`
+        : ''
+    }
+
+    <h2>Payment Methods</h2>
+    ${
+      paymentRows
+        ? `<table>
+             <thead><tr><th>Method</th><th class="num">Count</th><th class="num">Total</th></tr></thead>
+             <tbody>${paymentRows}</tbody>
+           </table>`
+        : `<p class="empty">No payments recorded in this period.</p>`
+    }
+
+    <h2>Top Products</h2>
+    ${
+      productRows
+        ? `<table>
+             <thead><tr><th>Product</th><th>SKU</th><th class="num">Net Qty</th><th class="num">Net Revenue</th></tr></thead>
+             <tbody>${productRows}</tbody>
+           </table>`
+        : `<p class="empty">No products sold in this period.</p>`
+    }
+
+    ${
+      lowStockRows
+        ? `<h2>Low-Stock Items (${report.lowStockItems.length})</h2>
+           <table>
+             <thead><tr><th>Product</th><th>SKU</th><th class="num">Current</th><th class="num">Threshold</th></tr></thead>
+             <tbody>${lowStockRows}</tbody>
+           </table>`
+        : ''
+    }
+
+    ${
+      shiftRows
+        ? `<h2>Shifts &amp; Cash Variance</h2>
+           <table>
+             <thead><tr><th>Staff</th><th>Status</th><th class="num">Expected</th><th class="num">Counted</th><th class="num">Variance</th></tr></thead>
+             <tbody>${shiftRows}</tbody>
+           </table>`
+        : ''
+    }
+
+    <div class="foot">
+      <span>${shopTitle} · CounterCraft POS</span>
+      <span>Reconciled: Net Sales = Gross Sales − Refunds</span>
+    </div>
+  </body>
+</html>`;
+
+    const frame = document.createElement('iframe');
+    frame.style.position = 'fixed';
+    frame.style.right = '0';
+    frame.style.bottom = '0';
+    frame.style.width = '0';
+    frame.style.height = '0';
+    frame.style.border = '0';
+    document.body.appendChild(frame);
+
+    const doc = frame.contentWindow?.document;
+    if (!doc || !frame.contentWindow) {
+      frame.remove();
+      window.print();
+      return;
+    }
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    frame.contentWindow.focus();
+    window.setTimeout(() => {
+      frame.contentWindow?.print();
+      window.setTimeout(() => frame.remove(), 1000);
+    }, 150);
+  }
+
   return (
     <>
       <div className="app-page-head">
@@ -217,7 +482,8 @@ export function ReportsPage() {
           <Button
             variant="secondary"
             leftIcon={<Printer size={16} />}
-            onClick={() => window.print()}
+            disabled={!report || loading}
+            onClick={handlePrintReport}
           >
             Print / PDF
           </Button>
