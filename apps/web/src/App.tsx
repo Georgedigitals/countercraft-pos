@@ -4,9 +4,11 @@ import { AuthPage } from './pages/AuthPage';
 import { AppShell } from './pages/AppShell';
 import { StyleGuidePage } from './pages/StyleGuidePage';
 import { Button } from './components/ui';
+import { usePwaUpdate } from './lib/usePwaUpdate';
 
 function RootRouter() {
   const { user } = useAuth();
+  const pwaUpdate = usePwaUpdate();
   const [showStyleGuide, setShowStyleGuide] = useState(
     () => window.location.pathname === '/style-guide',
   );
@@ -38,7 +40,13 @@ function RootRouter() {
     return <AuthPage onOpenStyleGuide={() => setShowStyleGuide(true)} />;
   }
 
-  return <AppShell onOpenStyleGuide={() => setShowStyleGuide(true)} />;
+  return (
+    <AppShell
+      onOpenStyleGuide={() => setShowStyleGuide(true)}
+      updateAvailable={pwaUpdate.updateAvailable}
+      applyUpdate={pwaUpdate.applyUpdate}
+    />
+  );
 }
 
 export function App() {

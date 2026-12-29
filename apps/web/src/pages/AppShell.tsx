@@ -38,7 +38,6 @@ import { AuditSafetyPage } from './AuditSafetyPage';
 import { PurchasingPage } from './PurchasingPage';
 import { BillingPage } from './BillingPage';
 import { useStoragePersistence } from '../lib/useStoragePersistence';
-import { usePwaUpdate } from '../lib/usePwaUpdate';
 import { posDb } from '../db/posDb';
 import { createApiSyncTransport, runSyncCycle } from '../sync/syncEngine';
 import { flushAdminQueue } from '../db/localAdminQueue';
@@ -60,7 +59,15 @@ type TabId =
   | 'devices'
   | 'billing';
 
-export function AppShell({ onOpenStyleGuide }: { onOpenStyleGuide: () => void }) {
+export function AppShell({
+  onOpenStyleGuide,
+  updateAvailable,
+  applyUpdate,
+}: {
+  onOpenStyleGuide: () => void;
+  updateAvailable: boolean;
+  applyUpdate: () => Promise<void>;
+}) {
   const {
     user,
     shops,
@@ -121,7 +128,6 @@ export function AppShell({ onOpenStyleGuide }: { onOpenStyleGuide: () => void })
     }
   }, [tab, tabStorageKey, user]);
   const storageHealth = useStoragePersistence();
-  const { updateAvailable, applyUpdate } = usePwaUpdate();
 
   // Auto-sync when server reachability transitions to online (independent of badge override)
   useEffect(() => {
