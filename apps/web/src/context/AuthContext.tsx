@@ -31,10 +31,129 @@ import { posDb } from '../db/posDb';
 
 const REFRESH_TOKEN_KEY = 'pos.refreshToken.v1';
 const OFFLINE_SESSION_KEY = 'pos.offlineCashierSession.v1';
+const OFFLINE_OWNER_SESSION_KEY = 'pos.offlineOwnerSession.v1';
+const OFFLINE_OWNER_CREDENTIAL_KEY = 'pos.offlineOwnerCredentials.v1';
+const OFFLINE_OWNER_PBKDF2_ITERATIONS = 200_000;
 
 interface OfflineSessionMarker {
   deviceId: string;
   cashierUserId: string;
+}
+
+interface OfflineOwnerSessionSnapshot {
+  user: Pick<AuthUserDto, 'id' | 'organisationId' | 'shopId' | 'fullName' | 'email'>;
+  shops: ShopSettingsDto[];
+  activeShopId: string | null;
+  expiresAt: string;
+}
+
+interface OfflineOwnerCredential extends OfflineOwnerSessionSnapshot {
+  email: string;
+  salt: string;
+  verifier: string;
+  iterations: number;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function deriveOwnerVerifier(
+  password: string,
+  salt: Uint8Array<ArrayBuffer>,
+): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt,
+      iterations: OFFLINE_OWNER_PBKDF2_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    key,
+    256,
+  );
+  return bytesToHex(new Uint8Array(bits));
+}
+
+async function cacheOfflineOwnerCredentials(
+  user: AuthUserDto,
+  shops: ShopSettingsDto[],
+  password: string,
+): Promise<void> {
+  if (user.role !== 'owner' || !user.email) return;
+  const offlineHours =
+    shops.length > 0
+      ? Math.min(...shops.map((shop) => shop.offlineSessionMaxHours))
+      : 24;
+  const salt = new Uint8Array(new ArrayBuffer(16));
+  crypto.getRandomValues(salt);
+  const snapshot: OfflineOwnerCredential = {
+    user: {
+      id: user.id,
+      organisationId: user.organisationId,
+      shopId: user.shopId,
+      fullName: user.fullName,
+      email: user.email,
+    },
+    shops,
+    activeShopId: user.shopId ?? shops[0]?.id ?? null,
+    expiresAt: new Date(Date.now() + offlineHours * 60 * 60 * 1000).toISOString(),
+    email: user.email.toLowerCase(),
+    salt: bytesToHex(salt),
+    verifier: await deriveOwnerVerifier(password, salt),
+    iterations: OFFLINE_OWNER_PBKDF2_ITERATIONS,
+  };
+  try {
+    localStorage.setItem(OFFLINE_OWNER_CREDENTIAL_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Keep the online session if local storage is unavailable.
+  }
+}
+
+async function verifyOfflineOwnerCredentials(
+  email: string,
+  password: string,
+): Promise<OfflineOwnerCredential | null> {
+  try {
+    const raw = localStorage.getItem(OFFLINE_OWNER_CREDENTIAL_KEY);
+    if (!raw) return null;
+    const credential = JSON.parse(raw) as OfflineOwnerCredential;
+    if (credential.email !== email.trim().toLowerCase()) return null;
+    if (new Date(credential.expiresAt).getTime() <= Date.now()) return null;
+    if (!credential.user?.id || !Array.isArray(credential.shops)) return null;
+    const salt = new Uint8Array(
+      credential.salt.match(/.{2}/g)?.map((byte) => parseInt(byte, 16)) ?? [],
+    );
+    if (salt.length !== 16 || credential.iterations !== OFFLINE_OWNER_PBKDF2_ITERATIONS) {
+      return null;
+    }
+    const verifier = await deriveOwnerVerifier(password, salt);
+    return verifier === credential.verifier ? credential : null;
+  } catch {
+    return null;
+  }
+}
+
+function hasValidOfflineOwnerCredentials(): boolean {
+  try {
+    const raw = localStorage.getItem(OFFLINE_OWNER_CREDENTIAL_KEY);
+    if (!raw) return false;
+    const credential = JSON.parse(raw) as OfflineOwnerCredential;
+    return (
+      new Date(credential.expiresAt).getTime() > Date.now() &&
+      Boolean(credential.user?.id) &&
+      Array.isArray(credential.shops)
+    );
+  } catch {
+    return false;
+  }
 }
 
 function saveOfflineSession(deviceId: string, cashierUserId: string): void {
@@ -48,8 +167,61 @@ function saveOfflineSession(deviceId: string, cashierUserId: string): void {
 function clearOfflineSession(): void {
   try {
     sessionStorage.removeItem(OFFLINE_SESSION_KEY);
+    sessionStorage.removeItem(OFFLINE_OWNER_SESSION_KEY);
   } catch {
     // Ignore unavailable session storage.
+  }
+}
+
+function clearOfflineOwnerCredentials(): void {
+  try {
+    localStorage.removeItem(OFFLINE_OWNER_CREDENTIAL_KEY);
+  } catch {
+    // Ignore unavailable local storage.
+  }
+}
+
+function saveOfflineOwnerSession(
+  user: AuthUserDto,
+  shops: ShopSettingsDto[],
+  activeShopId: string | null,
+  expiresAt?: string,
+): void {
+  if (user.role !== 'owner') return;
+  const offlineHours =
+    shops.length > 0
+      ? Math.min(...shops.map((shop) => shop.offlineSessionMaxHours))
+      : 24;
+  const snapshot: OfflineOwnerSessionSnapshot = {
+    user: {
+      id: user.id,
+      organisationId: user.organisationId,
+      shopId: user.shopId,
+      fullName: user.fullName,
+      email: user.email,
+    },
+    shops,
+    activeShopId,
+    expiresAt: expiresAt ?? new Date(Date.now() + offlineHours * 60 * 60 * 1000).toISOString(),
+  };
+  try {
+    sessionStorage.setItem(OFFLINE_OWNER_SESSION_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Keep the current login if session storage is unavailable.
+  }
+}
+
+function loadOfflineOwnerSession(): OfflineOwnerSessionSnapshot | null {
+  try {
+    const raw = sessionStorage.getItem(OFFLINE_OWNER_SESSION_KEY);
+    if (!raw) return null;
+    const snapshot = JSON.parse(raw) as OfflineOwnerSessionSnapshot;
+    if (new Date(snapshot.expiresAt).getTime() <= Date.now()) return null;
+    if (!snapshot.user?.id || !snapshot.user.organisationId || !snapshot.user.fullName) return null;
+    if (!Array.isArray(snapshot.shops)) return null;
+    return snapshot;
+  } catch {
+    return null;
   }
 }
 
@@ -165,6 +337,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ) {
         saveOfflineSession(device.deviceId, session.user.id);
       }
+      saveOfflineOwnerSession(
+        session.user,
+        session.shops,
+        session.user.shopId ?? session.shops[0]?.id ?? null,
+      );
       localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
       setAccessToken(session.accessToken);
       setUser(session.user);
@@ -202,7 +379,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (err instanceof ApiError && err.code === 'network') {
           // If a registered device + offline cache exists, allow offline PIN screen
           const bundle = loadOfflineBundle();
-          setInitialized(bundle ? true : null);
+          const hasOfflineOwner = hasValidOfflineOwnerCredentials();
+          setInitialized(bundle || hasOfflineOwner ? true : null);
           const offlineSession = loadOfflineSession(bundle);
           const cashier = bundle?.cashiers.find(
             (entry) => entry.userId === offlineSession?.cashierUserId,
@@ -223,6 +401,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setActiveShopId(bundle.shopId);
             setAccessToken(null);
             setIsOfflineSession(true);
+          } else {
+            const ownerSession = loadOfflineOwnerSession();
+            if (ownerSession) {
+              setUser({
+                ...ownerSession.user,
+                role: 'owner',
+                status: 'active',
+                permissions: getPermissionsForRole('owner'),
+              });
+              setShops(ownerSession.shops);
+              setActiveShopId(ownerSession.activeShopId);
+              setAccessToken(null);
+              setBilling(null);
+              setIsOfflineSession(true);
+            }
           }
         }
       } finally {
@@ -271,6 +464,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (payload: Record<string, unknown>) => {
       const session = await api.setup(payload);
       applySession(session);
+      if (typeof payload.ownerPassword === 'string') {
+        await cacheOfflineOwnerCredentials(session.user, session.shops, payload.ownerPassword);
+      }
     },
     [applySession],
   );
@@ -279,6 +475,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (payload: Record<string, unknown>) => {
       const session = await api.registerTrial(payload);
       applySession(session);
+      if (typeof payload.ownerPassword === 'string') {
+        await cacheOfflineOwnerCredentials(session.user, session.shops, payload.ownerPassword);
+      }
     },
     [applySession],
   );
@@ -295,8 +494,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithEmail = useCallback(
     async (email: string, password: string) => {
-      const session = await api.login({ email, password });
-      applySession(session);
+      try {
+        const session = await api.login({ email, password });
+        applySession(session);
+        await cacheOfflineOwnerCredentials(session.user, session.shops, password);
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.code !== 'network') throw err;
+        const offlineOwner = await verifyOfflineOwnerCredentials(email, password);
+        if (!offlineOwner) {
+          throw new Error(
+            'Offline owner login unavailable. Sign in online once first, then use the same email and password before the offline session expires.',
+          );
+        }
+        const user: AuthUserDto = {
+          ...offlineOwner.user,
+          role: 'owner',
+          status: 'active',
+          permissions: getPermissionsForRole('owner'),
+        };
+        setUser(user);
+        setShops(offlineOwner.shops);
+        setActiveShopId(offlineOwner.activeShopId);
+        setAccessToken(null);
+        setBilling(null);
+        setIsOfflineSession(true);
+        setInitialized(true);
+        saveOfflineOwnerSession(
+          user,
+          offlineOwner.shops,
+          offlineOwner.activeShopId,
+          offlineOwner.expiresAt,
+        );
+      }
     },
     [applySession],
   );
@@ -363,6 +592,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     clearOfflineSession();
+    clearOfflineOwnerCredentials();
     const savedRefresh = localStorage.getItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     setAccessToken(null);

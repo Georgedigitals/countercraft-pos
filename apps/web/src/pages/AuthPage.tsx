@@ -367,7 +367,7 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
                   <Toast
                     tone="warning"
                     title="Offline"
-                    description="Owner and manager email sign-in requires an internet connection. Cashiers can unlock via PIN on a registered device."
+                    description="Owners can sign in offline with the same email and password after a successful online sign-in on this browser, while the offline session window is valid. Managers still need an internet connection."
                   />
                 )}
                 <Input
