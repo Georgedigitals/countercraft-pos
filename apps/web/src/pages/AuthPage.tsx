@@ -115,19 +115,45 @@ export function AuthPage(_props: { onOpenStyleGuide?: () => void }) {
 
   if (initialized === null) {
     return (
-      <div className="auth-page">
-        <div className="auth-card">
-          <EmptyState
-            mode="offline"
-            title="Server unreachable"
-            description="Connect to the shop server for initial setup or register this device while online before using offline cashier PIN login."
-            action={
-              <Button variant="brand" onClick={() => window.location.reload()}>
-                Retry Connection
-              </Button>
-            }
-          />
-        </div>
+      <div className="auth-page auth-page--offline">
+        <section className="offline-recovery-card" aria-labelledby="offline-recovery-title">
+          <div className="offline-recovery-card__topline">
+            <div className="offline-recovery-card__icon" aria-hidden="true">
+              <WifiOff size={24} />
+            </div>
+            <span className="offline-recovery-card__status">
+              <span aria-hidden="true" /> OFFLINE MODE
+            </span>
+          </div>
+          <div className="offline-recovery-card__copy">
+            <p className="offline-recovery-card__eyebrow">COUNTERCRAFT POS</p>
+            <h1 id="offline-recovery-title">Your counter is waiting to reconnect.</h1>
+            <p>
+              This browser has no saved sign-in yet. Connect once to set up the shop and prepare
+              this device for offline access.
+            </p>
+          </div>
+          <div className="offline-recovery-card__steps" aria-label="How to enable offline access">
+            <div>
+              <span>01</span>
+              <p>Sign in while connected</p>
+            </div>
+            <div>
+              <span>02</span>
+              <p>Register this counter device</p>
+            </div>
+            <div>
+              <span>03</span>
+              <p>Use saved owner login or cashier PIN offline</p>
+            </div>
+          </div>
+          <div className="offline-recovery-card__footer">
+            <Button variant="brand" onClick={() => window.location.reload()}>
+              Retry connection
+            </Button>
+            <span>Saved sales remain on this device.</span>
+          </div>
+        </section>
       </div>
     );
   }

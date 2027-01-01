@@ -145,6 +145,194 @@
   background-color: var(--color-canvas);
 }
 
+.auth-page--offline {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 12% 15%, rgba(220, 231, 221, 0.9) 0%, transparent 36%),
+    radial-gradient(ellipse at 92% 88%, rgba(242, 220, 187, 0.72) 0%, transparent 34%),
+    #f7f4ed;
+}
+
+.auth-page--offline::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.26;
+  background-image: radial-gradient(#315542 0.7px, transparent 0.7px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(135deg, #000 0%, transparent 72%);
+}
+
+.offline-recovery-card {
+  position: relative;
+  width: min(100%, 40rem);
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  border: 1px solid rgba(30, 77, 59, 0.16);
+  border-radius: 1.75rem;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 28px 80px rgba(24, 42, 32, 0.14), 0 3px 12px rgba(24, 42, 32, 0.05);
+  animation: offline-card-enter 620ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.offline-recovery-card__topline,
+.offline-recovery-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.offline-recovery-card__icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  display: grid;
+  place-items: center;
+  border-radius: 1.1rem;
+  color: #1e4d3b;
+  background: #e4eee7;
+}
+
+.offline-recovery-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #e4d7bd;
+  border-radius: 999px;
+  color: #80511c;
+  background: #fbf4e7;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.095em;
+}
+
+.offline-recovery-card__status > span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #d28b32;
+  box-shadow: 0 0 0 0 rgba(210, 139, 50, 0.35);
+  animation: offline-status-pulse 1.8s ease-out infinite;
+}
+
+.offline-recovery-card__copy {
+  margin-top: 2rem;
+}
+
+.offline-recovery-card__eyebrow {
+  margin: 0 0 0.8rem;
+  color: #9a6a31;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.offline-recovery-card__copy h1 {
+  max-width: 12ch;
+  margin: 0;
+  color: #14271d;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.02;
+}
+
+.offline-recovery-card__copy > p:last-child {
+  max-width: 48ch;
+  margin: 1rem 0 0;
+  color: #536258;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.offline-recovery-card__steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 1.8rem 0;
+}
+
+.offline-recovery-card__steps > div {
+  min-height: 6.25rem;
+  padding: 0.9rem;
+  border: 1px solid #e8e9e2;
+  border-radius: 1rem;
+  background: #fafaf7;
+}
+
+.offline-recovery-card__steps span {
+  color: #b9752e;
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.offline-recovery-card__steps p {
+  margin: 0.48rem 0 0;
+  color: #253b2e;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.offline-recovery-card__footer {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.offline-recovery-card__footer > span {
+  color: #6d786f;
+  font-size: 0.78rem;
+}
+
+@keyframes offline-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes offline-status-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(210, 139, 50, 0.35);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgba(210, 139, 50, 0);
+  }
+}
+
+@media (max-width: 560px) {
+  .offline-recovery-card__steps {
+    grid-template-columns: 1fr;
+  }
+
+  .offline-recovery-card__steps > div {
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .offline-recovery-card__steps p {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .offline-recovery-card,
+  .offline-recovery-card__status > span {
+    animation: none;
+  }
+}
+
 .auth-page--split {
   padding: 0;
   display: grid;
